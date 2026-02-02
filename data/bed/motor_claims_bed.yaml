@@ -1,0 +1,211 @@
+# Baseline Expectations Document (BED) for Motor Claims
+# Version: 1.0
+# Last Updated: 2026-02-02
+
+version: "1.0"
+effective_date: "2026-02-02"
+claim_type: "Motor"
+stage: "Pre-Adjudication"  # Pre-adjudication liability determination stage
+
+requirements:
+  - requirement_id: "REQ-001"
+    requirement_name: "First Notice of Loss (FNOL)"
+    category: "Existence"
+    required: true
+    expected_fields:
+      - "claim_number"
+      - "incident_date"
+      - "policyholder_name"
+      - "policy_number"
+      - "vehicle_registration"
+      - "incident_location"
+      - "incident_description"
+      - "damage_description"
+    quality_criteria:
+      - "Submitted within 7 days of incident"
+      - "All mandatory fields completed"
+      - "Signature present"
+    completeness_threshold: 0.9
+    quality_threshold: 0.8
+
+  - requirement_id: "REQ-002"
+    requirement_name: "Claimant Statement"
+    category: "Existence"
+    required: true
+    expected_fields:
+      - "claimant_name"
+      - "statement_date"
+      - "incident_date"
+      - "incident_location"
+      - "narrative_description"
+      - "signature"
+    quality_criteria:
+      - "Statement provided within 5 days of incident"
+      - "Narrative is detailed and coherent"
+      - "Signature verified"
+      - "Statement is original (not template-like)"
+    completeness_threshold: 0.85
+    quality_threshold: 0.75
+
+  - requirement_id: "REQ-003"
+    requirement_name: "Police Report"
+    category: "Existence"
+    required: true
+    expected_fields:
+      - "event_number"
+      - "officer_name"
+      - "report_date"
+      - "incident_date"
+      - "incident_location"
+      - "vehicles_involved"
+      - "narrative"
+    quality_criteria:
+      - "Official police report (not self-reported)"
+      - "Event number provided"
+      - "Report received within 10 days of incident"
+      - "Officer details present"
+    completeness_threshold: 0.9
+    quality_threshold: 0.85
+
+  - requirement_id: "REQ-004"
+    requirement_name: "Repair Quote"
+    category: "Existence"
+    required: false  # Not available at pre-adjudication stage
+    stage: "Post-Adjudication"  # Only available after liability determination
+    expected_fields:
+      - "repairer_name"
+      - "quote_date"
+      - "vehicle_details"
+      - "damage_assessment"
+      - "labour_estimate"
+      - "parts_estimate"
+      - "total_amount"
+    quality_criteria:
+      - "Quote from authorised repairer"
+      - "Detailed breakdown provided"
+      - "Quote received within 14 days of incident"
+      - "Amount is reasonable for damage"
+    completeness_threshold: 0.85
+    quality_threshold: 0.8
+
+  - requirement_id: "REQ-005"
+    requirement_name: "Vehicle Registration Verification"
+    category: "Completeness"
+    required: true
+    expected_fields:
+      - "registration_number"
+      - "registration_verification"
+      - "vehicle_make_model"
+      - "VIN"
+    quality_criteria:
+      - "Registration matches across all documents"
+      - "VIN verified"
+      - "Registration is current"
+    completeness_threshold: 1.0
+    quality_threshold: 0.9
+
+  - requirement_id: "REQ-006"
+    requirement_name: "Incident Date Consistency"
+    category: "Quality"
+    required: true
+    expected_fields:
+      - "incident_date"
+    quality_criteria:
+      - "Date consistent across all documents"
+      - "Date is logical (not in future, not too old)"
+      - "Time of day is reasonable"
+    completeness_threshold: 1.0
+    quality_threshold: 0.95
+
+  - requirement_id: "REQ-007"
+    requirement_name: "Incident Location Consistency"
+    category: "Quality"
+    required: true
+    expected_fields:
+      - "incident_location"
+    quality_criteria:
+      - "Location consistent across all documents"
+      - "Location is specific (address, not just city)"
+      - "GPS coordinates match (if available)"
+    completeness_threshold: 1.0
+    quality_threshold: 0.9
+
+  - requirement_id: "REQ-008"
+    requirement_name: "Third Party Information"
+    category: "Completeness"
+    required: false
+    expected_fields:
+      - "third_party_name"
+      - "third_party_registration"
+      - "third_party_contact"
+      - "third_party_statement"
+    quality_criteria:
+      - "Third party details provided if applicable"
+      - "Contact information is valid"
+      - "Statement obtained if available"
+    completeness_threshold: 0.7
+    quality_threshold: 0.7
+
+  - requirement_id: "REQ-009"
+    requirement_name: "Witness Information"
+    category: "Completeness"
+    required: false
+    expected_fields:
+      - "witness_name"
+      - "witness_contact"
+      - "witness_statement"
+    quality_criteria:
+      - "Witness details provided if available"
+      - "Contact information is valid"
+      - "Statement obtained if available"
+    completeness_threshold: 0.6
+    quality_threshold: 0.7
+
+  - requirement_id: "REQ-010"
+    requirement_name: "Photo Evidence"
+    category: "Completeness"
+    required: false
+    expected_fields:
+      - "photo_count"
+      - "photo_metadata"
+      - "damage_documentation"
+    quality_criteria:
+      - "Photos provided within 2 days of incident"
+      - "Photos show clear damage"
+      - "EXIF data intact"
+      - "GPS coordinates match incident location"
+    completeness_threshold: 0.7
+    quality_threshold: 0.8
+
+scoring_weights:
+  existence: 0.3
+  completeness: 0.4
+  quality: 0.3
+
+readiness_thresholds:
+  high: 80
+  medium: 60
+  low: 0
+
+risk_indicators:
+  - indicator: "Late FNOL"
+    threshold_days: 7
+    severity: "High"
+  
+  - indicator: "Missing Police Report"
+    threshold_days: 10
+    severity: "High"
+  
+  - indicator: "Template-like Statement"
+    similarity_threshold: 0.85
+    severity: "Medium"
+  
+  - indicator: "Inconsistent Dates"
+    severity: "High"
+  
+  - indicator: "Inconsistent Locations"
+    severity: "High"
+  
+  - indicator: "Stale Documents"
+    threshold_days: 90
+    severity: "Medium"

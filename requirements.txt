@@ -1,0 +1,24 @@
+# Core dependencies
+python-dateutil>=2.8.2
+pydantic>=2.0.0
+faker>=20.0.0
+jinja2>=3.1.2
+
+# Document processing (using lightweight alternatives for MVP)
+# Note: In production, would use proper OCR/NLP libraries
+markdown>=3.4.0
+
+# Data handling
+pandas>=2.0.0
+pyyaml>=6.0
+
+# Output generation
+reportlab>=4.0.0  # For PDF generation
+matplotlib>=3.7.0  # For visualizations
+
+# Web interface
+flask>=2.3.0  # For ClaimCenter-style web interface
+
+# AI/LLM integration
+openai>=1.0.0  # For AI-powered summarization and analysis (optional)
+python-dotenv>=1.0.0  # For loading .env files

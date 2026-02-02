@@ -1,0 +1,19 @@
+# Vercel ignore file
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+ENV/
+.venv
+*.log
+.DS_Store
+data/synthetic/*.json
+!data/synthetic/.gitkeep
+output/*.html
+.env.local
+.pytest_cache/
+.coverage
+htmlcov/

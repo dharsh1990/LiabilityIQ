@@ -1,0 +1,1509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LiabilityIQ - Claim CLM-001000 | ClaimCenter</title>
+    <style>
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            font-size: 13px;
+            color: #333;
+            background-color: #f5f5f5;
+            line-height: 1.5;
+        }
+        
+        /* Header */
+        .cc-header {
+            background: linear-gradient(to bottom, #1e3a5f 0%, #2a4a6f 100%);
+            color: white;
+            padding: 12px 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            border-bottom: 1px solid #1a2f4f;
+        }
+        
+        .cc-header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        
+        .cc-logo {
+            font-size: 18px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+        }
+        
+        .cc-logo::before {
+            content: "";
+            margin-right: 8px;
+            font-size: 20px;
+        }
+        
+        .cc-claim-info {
+            display: flex;
+            gap: 20px;
+            font-size: 12px;
+        }
+        
+        .cc-claim-info span {
+            opacity: 0.9;
+        }
+        
+        .cc-claim-info strong {
+            font-weight: 600;
+            margin-right: 4px;
+        }
+        
+        /* Tabs */
+        .cc-tabs {
+            background: white;
+            border-bottom: 2px solid #1e3a5f;
+            display: flex;
+            padding: 0 20px;
+            box-shadow: 0 2px 2px rgba(0,0,0,0.05);
+        }
+        
+        .cc-tab {
+            padding: 12px 20px;
+            cursor: pointer;
+            border: none;
+            background: none;
+            color: #666;
+            font-size: 13px;
+            font-weight: 500;
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s;
+            position: relative;
+            top: 2px;
+        }
+        
+        .cc-tab:hover {
+            color: #1e3a5f;
+            background-color: #f8f9fa;
+        }
+        
+        .cc-tab.active {
+            color: #1e3a5f;
+            border-bottom-color: #1e3a5f;
+            font-weight: 600;
+        }
+        
+        /* Content */
+        .cc-content {
+            padding: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .cc-tab-content {
+            display: none;
+        }
+        
+        .cc-tab-content.active {
+            display: block;
+        }
+        
+        /* Panels */
+        .cc-panel {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        
+        .cc-panel-header {
+            background: linear-gradient(to bottom, #f8f9fa 0%, #e9ecef 100%);
+            padding: 12px 16px;
+            border-bottom: 1px solid #ddd;
+            font-weight: 600;
+            font-size: 14px;
+            color: #1e3a5f;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .cc-panel-body {
+            padding: 16px;
+        }
+        
+        /* Readiness Score */
+        .readiness-score {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            padding: 20px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+        
+        .readiness-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            font-weight: 700;
+            color: white;
+            flex-shrink: 0;
+        }
+        
+        .readiness-circle.high {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+        }
+        
+        .readiness-circle.medium {
+            background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%);
+        }
+        
+        .readiness-circle.low {
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        }
+        
+        .readiness-details {
+            flex: 1;
+        }
+        
+        .readiness-details h2 {
+            font-size: 24px;
+            margin-bottom: 8px;
+            color: #1e3a5f;
+        }
+        
+        .readiness-metrics {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-top: 12px;
+        }
+        
+        .readiness-metric {
+            text-align: center;
+            padding: 12px;
+            background: white;
+            border-radius: 4px;
+            border: 1px solid #e0e0e0;
+        }
+        
+        .readiness-metric-label {
+            font-size: 11px;
+            color: #666;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+        
+        .readiness-metric-value {
+            font-size: 20px;
+            font-weight: 600;
+            color: #1e3a5f;
+        }
+        
+        /* Tables */
+        .cc-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        
+        .cc-table th {
+            background: #f8f9fa;
+            padding: 10px 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #1e3a5f;
+            border-bottom: 2px solid #ddd;
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+        
+        .cc-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .cc-table tr:hover {
+            background-color: #f8f9fa;
+        }
+        
+        /* Badges */
+        .cc-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        
+        .cc-badge.high {
+            background-color: #dc3545;
+            color: white;
+        }
+        
+        .cc-badge.medium {
+            background-color: #ffc107;
+            color: #333;
+        }
+        
+        .cc-badge.low {
+            background-color: #6c757d;
+            color: white;
+        }
+        
+        .cc-badge.success {
+            background-color: #28a745;
+            color: white;
+        }
+        
+        /* Timeline */
+        .cc-timeline {
+            position: relative;
+            padding-left: 30px;
+        }
+        
+        .cc-timeline::before {
+            content: "";
+            position: absolute;
+            left: 8px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #ddd;
+        }
+        
+        .cc-timeline-item {
+            position: relative;
+            margin-bottom: 20px;
+            padding-left: 20px;
+        }
+        
+        .cc-timeline-item::before {
+            content: "";
+            position: absolute;
+            left: -24px;
+            top: 4px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #1e3a5f;
+            border: 2px solid white;
+            box-shadow: 0 0 0 2px #ddd;
+        }
+        
+        .cc-timeline-date {
+            font-weight: 600;
+            color: #1e3a5f;
+            margin-bottom: 4px;
+        }
+        
+        .cc-timeline-content {
+            color: #666;
+            font-size: 12px;
+        }
+        
+        /* Action Buttons */
+        .cc-button {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .cc-button-primary {
+            background: #1e3a5f;
+            color: white;
+        }
+        
+        .cc-button-primary:hover {
+            background: #2a4a6f;
+        }
+        
+        .cc-button-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .cc-button-secondary:hover {
+            background: #5a6268;
+        }
+        
+        /* Facts Grid */
+        .facts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 16px;
+        }
+        
+        .fact-card {
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 4px;
+            border-left: 3px solid #1e3a5f;
+        }
+        
+        .fact-label {
+            font-size: 11px;
+            color: #666;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+        
+        .fact-value {
+            font-size: 14px;
+            font-weight: 600;
+            color: #1e3a5f;
+        }
+        
+        /* Recommendations */
+        .recommendation-item {
+            padding: 16px;
+            border-left: 4px solid #1e3a5f;
+            background: #f8f9fa;
+            margin-bottom: 12px;
+            border-radius: 4px;
+        }
+        
+        .recommendation-item.high {
+            border-left-color: #dc3545;
+        }
+        
+        .recommendation-item.medium {
+            border-left-color: #ffc107;
+        }
+        
+        .recommendation-item.low {
+            border-left-color: #6c757d;
+        }
+        
+        .recommendation-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 8px;
+        }
+        
+        .recommendation-title {
+            font-weight: 600;
+            color: #1e3a5f;
+            font-size: 14px;
+        }
+        
+        .recommendation-description {
+            color: #666;
+            margin-bottom: 8px;
+            font-size: 12px;
+        }
+        
+        .recommendation-outreach {
+            background: white;
+            padding: 12px;
+            border-radius: 4px;
+            margin-top: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+            color: #333;
+            white-space: pre-wrap;
+        }
+        
+        /* Score Bars */
+        .score-bar {
+            height: 8px;
+            background: #e9ecef;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 4px;
+        }
+        
+        .score-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #1e3a5f 0%, #2a4a6f 100%);
+            transition: width 0.3s;
+        }
+        
+        .score-bar-fill.high {
+            background: linear-gradient(90deg, #28a745 0%, #20c997 100%);
+        }
+        
+        .score-bar-fill.medium {
+            background: linear-gradient(90deg, #ffc107 0%, #ff9800 100%);
+        }
+        
+        .score-bar-fill.low {
+            background: linear-gradient(90deg, #dc3545 0%, #c82333 100%);
+        }
+        
+        /* Action Center */
+        .action-center {
+            margin-bottom: 24px;
+        }
+        
+        .action-items {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .action-item {
+            display: flex;
+            gap: 12px;
+            padding: 14px;
+            background: white;
+            border-radius: 4px;
+            border-left: 4px solid #dc3545;
+            transition: all 0.2s;
+        }
+        
+        .action-item:hover {
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .action-icon {
+            font-size: 24px;
+            flex-shrink: 0;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #fff3cd;
+            border-radius: 50%;
+        }
+        
+        .action-content {
+            flex: 1;
+        }
+        
+        .action-title {
+            font-weight: 600;
+            color: #1e3a5f;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+        
+        .action-description {
+            color: #666;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+        
+        .action-outreach {
+            margin-top: 8px;
+            padding: 8px;
+            background: #f8f9fa;
+            border-left: 3px solid #1e3a5f;
+            border-radius: 2px;
+            font-size: 11px;
+            color: #555;
+        }
+        
+        .readiness-circle-small {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 700;
+            color: white;
+            flex-shrink: 0;
+        }
+        
+        .readiness-circle-small.high {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+        }
+        
+        .readiness-circle-small.medium {
+            background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%);
+        }
+        
+        .readiness-circle-small.low {
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        }
+        
+        .quick-fact {
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+            font-size: 13px;
+        }
+        
+        .quick-fact:last-child {
+            border-bottom: none;
+        }
+        
+        .quick-fact strong {
+            color: #1e3a5f;
+            margin-right: 8px;
+        }
+        
+        /* Enhanced Recommendations */
+        .recommendation-action-box {
+            background: white;
+            border: 2px solid #1e3a5f;
+            border-radius: 4px;
+            padding: 16px;
+            margin-top: 12px;
+        }
+        
+        .recommendation-action-box h4 {
+            color: #1e3a5f;
+            font-size: 13px;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .recommendation-steps {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        
+        .recommendation-steps li {
+            padding: 8px 0 8px 24px;
+            position: relative;
+            color: #333;
+            font-size: 12px;
+        }
+        
+        .recommendation-steps li::before {
+            content: "→";
+            position: absolute;
+            left: 0;
+            color: #1e3a5f;
+            font-weight: bold;
+        }
+    </style>
+    </style>
+</head>
+<body>
+    
+        <div class="cc-header">
+            <div class="cc-header-top">
+                <div class="cc-logo">ClaimCenter - LiabilityIQ <span style="font-size: 14px; opacity: 0.8;">AI-Powered Analysis</span></div>
+                <div class="cc-claim-info">
+                    <span><strong>Claim:</strong> CLM-001000</span>
+                    <span><strong>Generated:</strong> 2026-02-02 21:17:39</span>
+                </div>
+            </div>
+        </div>
+    <div class="cc-tabs"><button class="cc-tab active" onclick="showTab('overview')">Overview</button><button class="cc-tab " onclick="showTab('liability')">Preliminary Liability Assessment</button><button class="cc-tab " onclick="showTab('readiness')">Readiness Index</button><button class="cc-tab " onclick="showTab('facts')">Consolidated Facts</button><button class="cc-tab " onclick="showTab('timeline')">Timeline</button><button class="cc-tab " onclick="showTab('gaps')">Gaps</button><button class="cc-tab " onclick="showTab('conflicts')">Conflicts</button><button class="cc-tab " onclick="showTab('risks')">Risks</button><button class="cc-tab " onclick="showTab('recommendations')">Recommendations</button><button class="cc-tab " onclick="showTab('documents')">Documents</button></div>
+    
+    <div class="cc-content">
+        
+        <div id="tab-overview" class="cc-tab-content active">
+            <!-- Action Center - Most Important Section -->
+            <div class="cc-panel action-center" style="border-left: 4px solid #dc3545;">
+                <div class="cc-panel-header" style="background: #f8d7da; color: #721c24;">
+                    <div style="display: flex; align-items: center; justify-content: space-between;">
+                        <div>
+                            <strong style="font-size: 16px;">⚠ Action Required</strong>
+                            <div style="font-size: 12px; font-weight: normal; margin-top: 4px;">
+                                Critical issues must be addressed before proceeding
+                            </div>
+                        </div>
+                        <div class="readiness-circle-small low" style="width: 60px; height: 60px; font-size: 20px;">
+                            48
+                        </div>
+                    </div>
+                </div>
+                <div class="cc-panel-body">
+                    <div class="action-items">
+            <div class="action-item high">
+                <div class="action-icon">⚠</div>
+                <div class="action-content">
+                    <div class="action-title">Resolve location inconsistency</div>
+                    <div class="action-description">Multiple different incident locations found across documents. Review conflicting documents to determine correct information.</div>
+                    <div class="action-outreach"><strong>Suggested Outreach:</strong> <em>Dear [Name],
+
+We have identified inconsistencies in the incident location. Please confirm the exact ...</em></div>
+                </div>
+            </div>
+            <div class="action-item high">
+                <div class="action-icon">⚠</div>
+                <div class="action-content">
+                    <div class="action-title">Review Overall Documentation</div>
+                    <div class="action-description">Overall readiness index is low. Comprehensive review of all documentation required before proceeding.</div>
+                    
+                </div>
+            </div></div>
+                </div>
+            </div>
+            
+            <!-- Quick Decision Matrix -->
+            <div class="cc-panel">
+                <div class="cc-panel-header">Quick Decision Matrix</div>
+                <div class="cc-panel-body">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                        <div style="border: 1px solid #28a745; border-radius: 4px; padding: 12px; background: #f0f9f4;">
+                            <div style="font-weight: 600; color: #155724; margin-bottom: 8px;">✓ Can Proceed With</div>
+                            <ul style="margin: 0; padding-left: 20px; color: #155724; font-size: 12px;">
+                                <li style="color: #999;">Pending resolution of critical issues</li>
+                                <li style="color: #999;">Pending conflict resolution</li>
+                                <li style="color: #999;">Pending required actions</li>
+                            </ul>
+                        </div>
+                        <div style="border: 1px solid #ffc107; border-radius: 4px; padding: 12px; background: #fffbf0;">
+                            <div style="font-weight: 600; color: #856404; margin-bottom: 8px;">⚠ Needs Attention</div>
+                            <ul style="margin: 0; padding-left: 20px; color: #856404; font-size: 12px;">
+                                
+                                <li>1 Critical conflicts to resolve</li>
+                                <li>2 High-priority actions required</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Quick Facts -->
+            <div class="cc-panel">
+                <div class="cc-panel-header">Claim Summary</div>
+                <div class="cc-panel-body">
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; font-size: 13px;">
+                        
+        <div class="quick-fact"><strong>Incident Date:</strong> Not available</div>
+        <div class="quick-fact"><strong>Location:</strong> 931/341 Michelle Laneway, Shawnstad NT 2645</div>
+        <div class="quick-fact"><strong>Police Event:</strong> 482814893</div>
+        <div class="quick-fact"><strong>Policy:</strong> POL-872246</div>
+        
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Key Metrics -->
+            <div class="cc-panel">
+                <div class="cc-panel-header">Documentation Status</div>
+                <div class="cc-panel-body">
+                    <div class="facts-grid">
+                        <div class="fact-card">
+                            <div class="fact-label">Readiness Score</div>
+                            <div class="fact-value" style="font-size: 24px; font-weight: 600; color: #dc3545;">48/100</div>
+                            <div style="font-size: 11px; color: #666; margin-top: 4px;">Low Confidence</div>
+                        </div>
+                        <div class="fact-card">
+                            <div class="fact-label">Critical Issues</div>
+                            <div class="fact-value" style="color: #dc3545;">
+                                1
+                            </div>
+                            <div style="font-size: 11px; color: #666; margin-top: 4px;">High-priority items</div>
+                        </div>
+                        <div class="fact-card">
+                            <div class="fact-label">Actions Required</div>
+                            <div class="fact-value">2</div>
+                            <div style="font-size: 11px; color: #666; margin-top: 4px;">High priority</div>
+                        </div>
+                        <div class="fact-card">
+                            <div class="fact-label">Documents</div>
+                            <div class="fact-value">8</div>
+                            <div style="font-size: 11px; color: #666; margin-top: 4px;">Total reviewed</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="tab-liability" class="cc-tab-content">
+            <!-- Prominent Liability Recommendation -->
+            <div class="cc-panel" style="border-left: 6px solid #28a745; margin-bottom: 20px;">
+                <div class="cc-panel-header" style="background: #d4edda; color: #155724;">
+                    <div style="display: flex; align-items: center; justify-content: space-between;">
+                        <div>
+                            <div style="font-size: 18px; font-weight: 700; margin-bottom: 4px;">Preliminary Liability Assessment</div>
+                            <div style="font-size: 14px; font-weight: normal; opacity: 0.9;">Third Party at Fault</div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-size: 12px; margin-bottom: 4px;">Confidence</div>
+                            <div class="readiness-circle-small medium" style="width: 70px; height: 70px; font-size: 24px;">
+                                65
+                            </div>
+                            <div style="font-size: 11px; margin-top: 4px; text-transform: uppercase;">Medium</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="cc-panel-body">
+                    <div style="padding: 12px; background: #fff3cd; border-radius: 4px; margin-bottom: 16px; border-left: 4px solid #ffc107;">
+                        <div style="font-weight: 600; color: #856404; margin-bottom: 8px;">⚠️ PRELIMINARY ASSESSMENT DISCLAIMER</div>
+                        <div style="font-size: 12px; color: #666; line-height: 1.6;">This is a PRELIMINARY automated assessment based on available documentation. It is intended to assist the Claims Consultant and should not be considered a final liability determination. The consultant must review all evidence and apply professional judgment.</div>
+                    </div>
+                    
+                    <div style="margin-bottom: 16px;">
+                        <div style="font-weight: 600; color: #1e3a5f; margin-bottom: 8px;">Assessment Rationale</div>
+                        <div style="font-size: 13px; color: #333; line-height: 1.6; padding: 12px; background: white; border-radius: 4px; border: 1px solid #ddd;">
+                            This PRELIMINARY liability assessment is based on comprehensive analysis of available documentation, considering multiple parties, incident circumstances, Australian road rules, and legal principles.
+
+INCIDENT CONTEXT:
+The incident occurred at a highway location, classified as: Head-on Collision.
+
+PARTIES INVOLVED:
+Identified parties: Allison Hill, Michael Miles, Andrea Reid.
+
+LIABILITY DETERMINATION:
+Recommended assessment: Third Party at Fault.
+
+KEY FACTORS INFLUENCING ASSESSMENT:
+1. Police Official Assessment: Police report indicates: Under investigation (Confidence: 80%)
+2. Damage Pattern Analysis: Damage pattern consistent with rear-end collision (Confidence: 70%)
+3. Damage Pattern Analysis: Side impact damage suggests intersection or T-bone collision (Confidence: 60%)
+4. Road Conditions: Adverse road conditions (Wet) may affect liability (Confidence: 40%)
+5. Weather Conditions: Adverse weather (Fog) may affect visibility and control (Confidence: 30%)
+
+CONFIDENCE LEVEL: Medium.
+This assessment reflects the complexity of liability determination and is based on available documentation. Additional information may alter the assessment.
+                        </div>
+                    </div>
+                    
+                    
+                </div>
+            </div>
+            
+            <!-- Key Factors -->
+            <div class="cc-panel">
+                <div class="cc-panel-header">Key Liability Factors</div>
+                <div class="cc-panel-body">
+                    
+            <div style="padding: 12px; margin-bottom: 8px; background: #f8f9fa; border-left: 4px solid #6c757d; border-radius: 2px;">
+                <div style="display: flex; justify-content: space-between; align-items: start;">
+                    <div style="flex: 1;">
+                        <div style="font-weight: 600; color: #1e3a5f; margin-bottom: 4px;">Police Official Assessment</div>
+                        <div style="font-size: 12px; color: #666;">Police report indicates: Under investigation</div>
+                        <div style="font-size: 11px; color: #999; margin-top: 4px;">Supports: Unclear</div>
+                    </div>
+                    <div style="font-size: 11px; color: #666; margin-left: 12px;">Confidence: 80%</div>
+                </div>
+            </div>
+            <div style="padding: 12px; margin-bottom: 8px; background: #f8f9fa; border-left: 4px solid #28a745; border-radius: 2px;">
+                <div style="display: flex; justify-content: space-between; align-items: start;">
+                    <div style="flex: 1;">
+                        <div style="font-weight: 600; color: #1e3a5f; margin-bottom: 4px;">Damage Pattern Analysis</div>
+                        <div style="font-size: 12px; color: #666;">Damage pattern consistent with rear-end collision</div>
+                        <div style="font-size: 11px; color: #999; margin-top: 4px;">Supports: Third Party at Fault</div>
+                    </div>
+                    <div style="font-size: 11px; color: #666; margin-left: 12px;">Confidence: 70%</div>
+                </div>
+            </div>
+            <div style="padding: 12px; margin-bottom: 8px; background: #f8f9fa; border-left: 4px solid #6c757d; border-radius: 2px;">
+                <div style="display: flex; justify-content: space-between; align-items: start;">
+                    <div style="flex: 1;">
+                        <div style="font-weight: 600; color: #1e3a5f; margin-bottom: 4px;">Damage Pattern Analysis</div>
+                        <div style="font-size: 12px; color: #666;">Side impact damage suggests intersection or T-bone collision</div>
+                        <div style="font-size: 11px; color: #999; margin-top: 4px;">Supports: Unclear</div>
+                    </div>
+                    <div style="font-size: 11px; color: #666; margin-left: 12px;">Confidence: 60%</div>
+                </div>
+            </div>
+            <div style="padding: 12px; margin-bottom: 8px; background: #f8f9fa; border-left: 4px solid #dc3545; border-radius: 2px;">
+                <div style="display: flex; justify-content: space-between; align-items: start;">
+                    <div style="flex: 1;">
+                        <div style="font-weight: 600; color: #1e3a5f; margin-bottom: 4px;">Road Conditions</div>
+                        <div style="font-size: 12px; color: #666;">Adverse road conditions (Wet) may affect liability</div>
+                        <div style="font-size: 11px; color: #999; margin-top: 4px;">Supports: Shared Liability</div>
+                    </div>
+                    <div style="font-size: 11px; color: #666; margin-left: 12px;">Confidence: 40%</div>
+                </div>
+            </div>
+            <div style="padding: 12px; margin-bottom: 8px; background: #f8f9fa; border-left: 4px solid #dc3545; border-radius: 2px;">
+                <div style="display: flex; justify-content: space-between; align-items: start;">
+                    <div style="flex: 1;">
+                        <div style="font-weight: 600; color: #1e3a5f; margin-bottom: 4px;">Weather Conditions</div>
+                        <div style="font-size: 12px; color: #666;">Adverse weather (Fog) may affect visibility and control</div>
+                        <div style="font-size: 11px; color: #999; margin-top: 4px;">Supports: Shared Liability</div>
+                    </div>
+                    <div style="font-size: 11px; color: #666; margin-left: 12px;">Confidence: 30%</div>
+                </div>
+            </div>
+                </div>
+            </div>
+            
+            <!-- Evidence Analysis -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px;">
+                <div class="cc-panel">
+                    <div class="cc-panel-header" style="background: #d4edda; color: #155724;">Supporting Evidence</div>
+                    <div class="cc-panel-body">
+                        <ul style="list-style: none; padding: 0; margin: 0;"><li style="padding: 4px 0; color: #28a745;">✓ 
+KEY FACTORS SUPPORTING ASSESSMENT:</li><li style="padding: 4px 0; color: #28a745;">✓ 
+POLICE OFFICIAL ASSESSMENT:</li><li style="padding: 4px 0; color: #28a745;">✓   • Police report indicates: Under investigation</li></ul>
+                    </div>
+                </div>
+                <div class="cc-panel">
+                    <div class="cc-panel-header" style="background: #f8d7da; color: #721c24;">Contradicting Evidence</div>
+                    <div class="cc-panel-body">
+                        <p style="color: #666; font-size: 12px;">No contradicting evidence identified.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Missing Information -->
+            
+            <div class="cc-panel" style="border-left: 4px solid #ffc107;">
+                <div class="cc-panel-header" style="background: #fff3cd; color: #856404;">Missing Information</div>
+                <div class="cc-panel-body">
+                    <div style="font-size: 12px; color: #666; margin-bottom: 8px;">The following information would help strengthen this preliminary assessment:</div>
+                    <ul style="list-style: none; padding: 0; margin: 0;">
+                        <li style="padding: 4px 0; color: #ffc107;">? Third party identification and contact details - Critical for liability assessment</li><li style="padding: 4px 0; color: #ffc107;">? Independent witness statements - Provide objective accounts</li>
+                    </ul>
+                </div>
+            </div>
+            
+            
+            <!-- Consultant Guidance -->
+            <div class="cc-panel" style="border-left: 4px solid #1e3a5f; margin-top: 20px;">
+                <div class="cc-panel-header" style="background: #e7f3ff; color: #1e3a5f;">Consultant Guidance</div>
+                <div class="cc-panel-body">
+                    <div style="font-size: 13px; color: #333; line-height: 1.8; white-space: pre-line;">This PRELIMINARY assessment indicates Third Party at Fault with MODERATE confidence. Additional investigation and evidence review is recommended before final determination.
+
+REVIEW CHECKLIST:
+✓ Verify party identification: Allison Hill, Michael Miles, Andrea Reid
+✓ Cross-reference statements for consistency and credibility
+✓ Analyze incident circumstances: Head-on Collision at Highway
+
+CRITICAL MISSING INFORMATION:
+
+1. Third party identification and contact details - Critical for liability assessment
+2. Independent witness statements - Provide objective accounts
+
+APPLY LEGAL FRAMEWORK:
+• Duty of care → Breach → Causation
+• Contributory negligence assessment
+• Applicable Australian Road Rules
+• Professional judgment and company guidelines
+
+NOTE: This is a PRELIMINARY automated assessment. Final determination requires professional judgment and comprehensive evidence review.</div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="tab-readiness" class="cc-tab-content">
+            <div class="cc-panel">
+                <div class="cc-panel-header">Scoring Dashboard</div>
+                <div class="cc-panel-body">
+                    <table class="cc-table">
+                        <thead>
+                            <tr>
+                                <th>Requirement</th>
+                                <th>Existence</th>
+                                <th>Completeness</th>
+                                <th>Quality</th>
+                                <th>Overall</th>
+                                <th>Rationale</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            
+            <tr>
+                <td><strong>First Notice of Loss (FNOL)</strong><br><span style="color: #666; font-size: 11px;">REQ-001</span></td>
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>0.62</span>
+                        <div class="score-bar" style="flex: 1;">
+                            <div class="score-bar-fill low" style="width: 62.5%"></div>
+                        </div>
+                    </div>
+                </td>
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>0.62</span>
+                        <div class="score-bar" style="flex: 1;">
+                            <div class="score-bar-fill low" style="width: 62.5%"></div>
+                        </div>
+                    </div>
+                </td>
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>0.50</span>
+                        <div class="score-bar" style="flex: 1;">
+                            <div class="score-bar-fill low" style="width: 50.0%"></div>
+                        </div>
+                    </div>
+                </td>
+                <td><strong>0.59</strong></td>
+                <td style="font-size: 11px; color: #666;">Existence: 0.62, Completeness: 0.62, Quality: 0.50</td>
+            </tr>
+            <tr>
+                <td><strong>Claimant Statement</strong><br><span style="color: #666; font-size: 11px;">REQ-002</span></td>
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>0.50</span>
+                        <div class="score-bar" style="flex: 1;">
+                            <div class="score-bar-fill low" style="width: 50.0%"></div>
+                        </div>
+                    </div>
+                </td>
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>0.50</span>
+                        <div class="score-bar" style="flex: 1;">
+                            <div class="score-bar-fill low" style="width: 50.0%"></div>
+                        </div>
+                    </div>
+                </td>
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>0.65</span>
+                        <div class="score-bar" style="flex: 1;">
+                            <div class="score-bar-fill low" style="width: 65.0%"></div>
+                        </div>
+                    </div>
+                </td>
+                <td><strong>0.54</strong></td>
+                <td style="font-size: 11px; color: #666;">Existence: 0.50, Completeness: 0.50, Quality: 0.65</td>
+            </tr>
+            <tr>
+                <td><strong>Police Report</strong><br><span style="color: #666; font-size: 11px;">REQ-003</span></td>
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>0.86</span>
+                        <div class="score-bar" style="flex: 1;">
+                            <div class="score-bar-fill medium" style="width: 85.71428571428571%"></div>
+                        </div>
+                    </div>
+                </td>
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>0.86</span>
+                        <div class="score-bar" style="flex: 1;">
+                            <div class="score-bar-fill medium" style="width: 85.71428571428571%"></div>
+                        </div>
+                    </div>
+                </td>
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>0.60</span>
+                        <div class="score-bar" style="flex: 1;">
+                            <div class="score-bar-fill medium" style="width: 60.00000000000001%"></div>
+                        </div>
+                    </div>
+                </td>
+                <td><strong>0.78</strong></td>
+                <td style="font-size: 11px; color: #666;">Existence: 0.86, Completeness: 0.86, Quality: 0.60</td>
+            </tr>
+            <tr>
+                <td><strong>Repair Quote</strong><br><span style="color: #666; font-size: 11px;">REQ-004</span></td>
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>1.00</span>
+                        <div class="score-bar" style="flex: 1;">
+                            <div class="score-bar-fill low" style="width: 100.0%"></div>
+                        </div>
+                    </div>
+                </td>
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>0.00</span>
+                        <div class="score-bar" style="flex: 1;">
+                            <div class="score-bar-fill low" style="width: 0.0%"></div>
+                        </div>
+                    </div>
+                </td>
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>0.60</span>
+                        <div class="score-bar" style="flex: 1;">
+                            <div class="score-bar-fill low" style="width: 60.00000000000001%"></div>
+                        </div>
+                    </div>
+                </td>
+                <td><strong>0.48</strong></td>
+                <td style="font-size: 11px; color: #666;">Existence: 1.00, Completeness: 0.00, Quality: 0.60</td>
+            </tr>
+            <tr>
+                <td><strong>Vehicle Registration Verification</strong><br><span style="color: #666; font-size: 11px;">REQ-005</span></td>
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>0.25</span>
+                        <div class="score-bar" style="flex: 1;">
+                            <div class="score-bar-fill low" style="width: 25.0%"></div>
+                        </div>
+                    </div>
+                </td>
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>0.25</span>
+                        <div class="score-bar" style="flex: 1;">
+                            <div class="score-bar-fill low" style="width: 25.0%"></div>
+                        </div>
+                    </div>
+                </td>
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>0.80</span>
+                        <div class="score-bar" style="flex: 1;">
+                            <div class="score-bar-fill low" style="width: 80.00000000000001%"></div>
+                        </div>
+                    </div>
+                </td>
+                <td><strong>0.42</strong></td>
+                <td style="font-size: 11px; color: #666;">Existence: 0.25, Completeness: 0.25, Quality: 0.80</td>
+            </tr>
+            <tr>
+                <td><strong>Incident Date Consistency</strong><br><span style="color: #666; font-size: 11px;">REQ-006</span></td>
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>1.00</span>
+                        <div class="score-bar" style="flex: 1;">
+                            <div class="score-bar-fill high" style="width: 100.0%"></div>
+                        </div>
+                    </div>
+                </td>
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>1.00</span>
+                        <div class="score-bar" style="flex: 1;">
+                            <div class="score-bar-fill high" style="width: 100.0%"></div>
+                        </div>
+                    </div>
+                </td>
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>0.87</span>
+                        <div class="score-bar" style="flex: 1;">
+                            <div class="score-bar-fill high" style="width: 86.66666666666667%"></div>
+                        </div>
+                    </div>
+                </td>
+                <td><strong>0.96</strong></td>
+                <td style="font-size: 11px; color: #666;">Existence: 1.00, Completeness: 1.00, Quality: 0.87</td>
+            </tr>
+            <tr>
+                <td><strong>Incident Location Consistency</strong><br><span style="color: #666; font-size: 11px;">REQ-007</span></td>
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>0.00</span>
+                        <div class="score-bar" style="flex: 1;">
+                            <div class="score-bar-fill low" style="width: 0.0%"></div>
+                        </div>
+                    </div>
+                </td>
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>0.00</span>
+                        <div class="score-bar" style="flex: 1;">
+                            <div class="score-bar-fill low" style="width: 0.0%"></div>
+                        </div>
+                    </div>
+                </td>
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>0.60</span>
+                        <div class="score-bar" style="flex: 1;">
+                            <div class="score-bar-fill low" style="width: 60.0%"></div>
+                        </div>
+                    </div>
+                </td>
+                <td><strong>0.18</strong></td>
+                <td style="font-size: 11px; color: #666;">Existence: 0.00, Completeness: 0.00, Quality: 0.60</td>
+            </tr>
+            <tr>
+                <td><strong>Third Party Information</strong><br><span style="color: #666; font-size: 11px;">REQ-008</span></td>
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>0.25</span>
+                        <div class="score-bar" style="flex: 1;">
+                            <div class="score-bar-fill low" style="width: 25.0%"></div>
+                        </div>
+                    </div>
+                </td>
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>0.00</span>
+                        <div class="score-bar" style="flex: 1;">
+                            <div class="score-bar-fill low" style="width: 0.0%"></div>
+                        </div>
+                    </div>
+                </td>
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>0.80</span>
+                        <div class="score-bar" style="flex: 1;">
+                            <div class="score-bar-fill low" style="width: 80.00000000000001%"></div>
+                        </div>
+                    </div>
+                </td>
+                <td><strong>0.32</strong></td>
+                <td style="font-size: 11px; color: #666;">Existence: 0.25, Completeness: 0.00, Quality: 0.80</td>
+            </tr>
+            <tr>
+                <td><strong>Witness Information</strong><br><span style="color: #666; font-size: 11px;">REQ-009</span></td>
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>0.00</span>
+                        <div class="score-bar" style="flex: 1;">
+                            <div class="score-bar-fill low" style="width: 0.0%"></div>
+                        </div>
+                    </div>
+                </td>
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>0.00</span>
+                        <div class="score-bar" style="flex: 1;">
+                            <div class="score-bar-fill low" style="width: 0.0%"></div>
+                        </div>
+                    </div>
+                </td>
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>0.80</span>
+                        <div class="score-bar" style="flex: 1;">
+                            <div class="score-bar-fill low" style="width: 80.00000000000001%"></div>
+                        </div>
+                    </div>
+                </td>
+                <td><strong>0.24</strong></td>
+                <td style="font-size: 11px; color: #666;">Existence: 0.00, Completeness: 0.00, Quality: 0.80</td>
+            </tr>
+            <tr>
+                <td><strong>Photo Evidence</strong><br><span style="color: #666; font-size: 11px;">REQ-010</span></td>
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>0.33</span>
+                        <div class="score-bar" style="flex: 1;">
+                            <div class="score-bar-fill low" style="width: 33.33333333333333%"></div>
+                        </div>
+                    </div>
+                </td>
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>0.00</span>
+                        <div class="score-bar" style="flex: 1;">
+                            <div class="score-bar-fill low" style="width: 0.0%"></div>
+                        </div>
+                    </div>
+                </td>
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>0.60</span>
+                        <div class="score-bar" style="flex: 1;">
+                            <div class="score-bar-fill low" style="width: 60.00000000000001%"></div>
+                        </div>
+                    </div>
+                </td>
+                <td><strong>0.28</strong></td>
+                <td style="font-size: 11px; color: #666;">Existence: 0.33, Completeness: 0.00, Quality: 0.60</td>
+            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <div id="tab-facts" class="cc-tab-content">
+            <div class="cc-panel">
+                <div class="cc-panel-header">Incident Details</div>
+                <div class="cc-panel-body">
+                    <div class="facts-grid">
+                        <div class="fact-card">
+                            <div class="fact-label">Incident Date/Time</div>
+                            <div class="fact-value">Not available</div>
+                        </div>
+                        <div class="fact-card">
+                            <div class="fact-label">Location</div>
+                            <div class="fact-value">931/341 Michelle Laneway, Shawnstad NT 2645</div>
+                        </div>
+                        <div class="fact-card">
+                            <div class="fact-label">Police Event Number</div>
+                            <div class="fact-value">482814893</div>
+                        </div>
+                        <div class="fact-card">
+                            <div class="fact-label">Policy Number</div>
+                            <div class="fact-value">POL-872246</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="cc-panel">
+                <div class="cc-panel-header">Claimants</div>
+                <div class="cc-panel-body">
+                    <ul style="list-style: none; padding: 0;"><li style="padding: 8px; border-bottom: 1px solid #eee;">Allison Hill</li><li style="padding: 8px; border-bottom: 1px solid #eee;">Michael Miles</li><li style="padding: 8px; border-bottom: 1px solid #eee;">Andrea Reid</li><li style="padding: 8px; border-bottom: 1px solid #eee;">Rhonda Lee</li></ul>
+                </div>
+            </div>
+            
+            <div class="cc-panel">
+                <div class="cc-panel-header">Vehicles</div>
+                <div class="cc-panel-body">
+                    <p style="color: #666;">No vehicles identified</p>
+                </div>
+            </div>
+            
+            <div class="cc-panel">
+                <div class="cc-panel-header">Damage Areas</div>
+                <div class="cc-panel-body">
+                    <ul style="list-style: none; padding: 0;"><li style="padding: 8px; border-bottom: 1px solid #eee;">Quarter Panel</li><li style="padding: 8px; border-bottom: 1px solid #eee;">Bumper</li><li style="padding: 8px; border-bottom: 1px solid #eee;">Side Panel</li><li style="padding: 8px; border-bottom: 1px solid #eee;">Tail Light</li><li style="padding: 8px; border-bottom: 1px solid #eee;">Headlight</li></ul>
+                </div>
+            </div>
+        </div>
+        
+        <div id="tab-timeline" class="cc-tab-content">
+            <div class="cc-panel">
+                <div class="cc-panel-header">Master Timeline</div>
+                <div class="cc-panel-body">
+                    <div class="cc-timeline">
+                        
+            <div class="cc-timeline-item">
+                <div class="cc-timeline-date">2025-12-23 21:16</div>
+                <div class="cc-timeline-content">
+                    <strong>Document Created:</strong> FNOL created<br>
+                    <span style="color: #999; font-size: 11px;">Source: DOC-CLM-001000-001</span>
+                </div>
+            </div>
+            <div class="cc-timeline-item">
+                <div class="cc-timeline-date">2025-12-23 21:16</div>
+                <div class="cc-timeline-content">
+                    <strong>Document Created:</strong> Police Report created<br>
+                    <span style="color: #999; font-size: 11px;">Source: DOC-CLM-001000-003</span>
+                </div>
+            </div>
+            <div class="cc-timeline-item">
+                <div class="cc-timeline-date">2025-12-23 21:16</div>
+                <div class="cc-timeline-content">
+                    <strong>Document Created:</strong> Photo created<br>
+                    <span style="color: #999; font-size: 11px;">Source: DOC-CLM-001000-641</span>
+                </div>
+            </div>
+            <div class="cc-timeline-item">
+                <div class="cc-timeline-date">2025-12-24 21:16</div>
+                <div class="cc-timeline-content">
+                    <strong>Document Created:</strong> Claimant Statement created<br>
+                    <span style="color: #999; font-size: 11px;">Source: DOC-CLM-001000-002</span>
+                </div>
+            </div>
+            <div class="cc-timeline-item">
+                <div class="cc-timeline-date">2025-12-25 21:16</div>
+                <div class="cc-timeline-content">
+                    <strong>Document Created:</strong> Correspondence - SMS created<br>
+                    <span style="color: #999; font-size: 11px;">Source: DOC-CLM-001000-997</span>
+                </div>
+            </div>
+            <div class="cc-timeline-item">
+                <div class="cc-timeline-date">2025-12-29 21:16</div>
+                <div class="cc-timeline-content">
+                    <strong>Document Created:</strong> Third Party Statement created<br>
+                    <span style="color: #999; font-size: 11px;">Source: DOC-CLM-001000-619</span>
+                </div>
+            </div>
+            <div class="cc-timeline-item">
+                <div class="cc-timeline-date">2026-01-04 21:16</div>
+                <div class="cc-timeline-content">
+                    <strong>Document Created:</strong> Call Transcript created<br>
+                    <span style="color: #999; font-size: 11px;">Source: DOC-CLM-001000-697</span>
+                </div>
+            </div>
+            <div class="cc-timeline-item">
+                <div class="cc-timeline-date">2026-01-10 21:16</div>
+                <div class="cc-timeline-content">
+                    <strong>Document Created:</strong> Correspondence - Email created<br>
+                    <span style="color: #999; font-size: 11px;">Source: DOC-CLM-001000-801</span>
+                </div>
+            </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="tab-gaps" class="cc-tab-content">
+            <div class="cc-panel">
+                <div class="cc-panel-header">Gaps Identified</div>
+                <div class="cc-panel-body">
+                    <p style="color: #666;">No gaps identified.</p>
+                </div>
+            </div>
+        </div>
+        
+        <div id="tab-conflicts" class="cc-tab-content">
+            <div class="cc-panel">
+                <div class="cc-panel-header">Conflicts Detected (2)</div>
+                <div class="cc-panel-body">
+                    
+            <div class="recommendation-item high">
+                <div class="recommendation-header">
+                    <div>
+                        <div class="recommendation-title">CONF-001 - Location Inconsistency</div>
+                        <div class="recommendation-description">Multiple different incident locations found across documents</div>
+                    </div>
+                    <span class="cc-badge high">High</span>
+                </div>
+                <div style="font-size: 11px; color: #666; margin-top: 8px;">
+                    <strong>Conflicting Documents:</strong> DOC-CLM-001000-001, DOC-CLM-001000-003, DOC-CLM-001000-641<br>
+                    <strong>Conflicting Values:</strong><br>
+                    &nbsp;&nbsp;• DOC-CLM-001000-001: 931/341 Michelle Laneway, Shawnstad NT 2645<br>&nbsp;&nbsp;• DOC-CLM-001000-003: 105 Willie Formation, Lewisberg VIC 5973<br>&nbsp;&nbsp;• DOC-CLM-001000-641: -5.661910, -51.856453
+                </div>
+            </div>
+            <div class="recommendation-item medium">
+                <div class="recommendation-header">
+                    <div>
+                        <div class="recommendation-title">CONF-002 - Registration Inconsistency</div>
+                        <div class="recommendation-description">Multiple different vehicle registrations found that may conflict</div>
+                    </div>
+                    <span class="cc-badge medium">Medium</span>
+                </div>
+                <div style="font-size: 11px; color: #666; margin-top: 8px;">
+                    <strong>Conflicting Documents:</strong> DOC-CLM-001000-001, DOC-CLM-001000-003, DOC-CLM-001000-619<br>
+                    <strong>Conflicting Values:</strong><br>
+                    &nbsp;&nbsp;• DOC-CLM-001000-001: 9SB-1vr, Not<br>&nbsp;&nbsp;• DOC-CLM-001000-003: jxW-891, Xi-56-iQ<br>&nbsp;&nbsp;• DOC-CLM-001000-619: 9Mn-3Tv
+                </div>
+            </div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="tab-risks" class="cc-tab-content">
+            <div class="cc-panel">
+                <div class="cc-panel-header">Risks Flagged</div>
+                <div class="cc-panel-body">
+                    <p style="color: #666;">No risks flagged.</p>
+                </div>
+            </div>
+        </div>
+        
+        <div id="tab-recommendations" class="cc-tab-content">
+            <div style="margin-bottom: 16px; padding: 12px; background: #e7f3ff; border-left: 4px solid #1e3a5f; border-radius: 4px;">
+                <strong style="color: #1e3a5f;">Consultant Guidance:</strong>
+                <span style="color: #666; font-size: 12px;">This section provides prioritized, actionable steps to move the claim forward. Focus on High Priority items first, then Medium Priority as time permits.</span>
+            </div>
+            
+            <div class="cc-panel" style="border-left: 4px solid #dc3545; margin-bottom: 20px;">
+                <div class="cc-panel-header" style="background: #f8d7da; color: #721c24;">
+                    <strong>🔴 High Priority Actions (2)</strong>
+                    <span style="font-size: 12px; font-weight: normal;">Address these before proceeding with assessment</span>
+                </div>
+                <div class="cc-panel-body">
+                <div class="recommendation-item high" style="margin-bottom: 20px;">
+                    <div class="recommendation-header">
+                        <div style="flex: 1;">
+                            <div class="recommendation-title">Resolve location inconsistency</div>
+                            <div class="recommendation-description">Multiple different incident locations found across documents. Review conflicting documents to determine correct information.</div>
+                            <div style="font-size: 11px; color: #666; margin-top: 8px;">
+                                <strong>Why this matters:</strong> Conflict detected: Location Inconsistency
+                            </div>
+                        </div>
+                        <span class="cc-badge high">HIGH</span>
+                    </div>
+                    
+                    <div class="recommendation-action-box">
+                        <h4>Action Steps</h4>
+                        <ol class="recommendation-steps" style="list-style: decimal; padding-left: 20px;">
+                            <li>Review conflicting documents or evidence</li><li>Identify the source of the discrepancy</li><li>Contact relevant parties to clarify information</li><li>Document resolution in claim file</li>
+                        </ol>
+                    </div>
+                    
+                    <div class="recommendation-outreach" style="margin-top: 12px;">
+                        <strong style="display: block; margin-bottom: 8px; color: #1e3a5f;">Suggested Outreach Template:</strong>
+                        <div style="background: white; padding: 12px; border-radius: 4px; font-family: 'Courier New', monospace; font-size: 11px; white-space: pre-wrap; border: 1px solid #ddd;">Dear [Name],
+
+We have identified inconsistencies in the incident location. Please confirm the exact address where the incident occurred.
+
+Thank you.</div>
+                    </div>
+                </div>
+                <div class="recommendation-item high" style="margin-bottom: 20px;">
+                    <div class="recommendation-header">
+                        <div style="flex: 1;">
+                            <div class="recommendation-title">Review Overall Documentation</div>
+                            <div class="recommendation-description">Overall readiness index is low. Comprehensive review of all documentation required before proceeding.</div>
+                            <div style="font-size: 11px; color: #666; margin-top: 8px;">
+                                <strong>Why this matters:</strong> Readiness index: 47.8/100
+                            </div>
+                        </div>
+                        <span class="cc-badge high">HIGH</span>
+                    </div>
+                    
+                    <div class="recommendation-action-box">
+                        <h4>Action Steps</h4>
+                        <ol class="recommendation-steps" style="list-style: decimal; padding-left: 20px;">
+                            <li>Access relevant documents in claim file</li><li>Conduct thorough review of overall documentation</li><li>Document findings and decision rationale</li><li>Update claim status accordingly</li>
+                        </ol>
+                    </div>
+                    
+                    
+                </div></div></div>
+        </div>
+        
+        <div id="tab-documents" class="cc-tab-content">
+            <div class="cc-panel">
+                <div class="cc-panel-header">Document Summaries</div>
+                <div class="cc-panel-body">
+                    <table class="cc-table">
+                        <thead>
+                            <tr>
+                                <th>Document ID</th>
+                                <th>Summary</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            
+            <tr>
+                <td><strong>DOC-CLM-001000-001</strong></td>
+                <td>Claim CLM-001000 involves a head-on collision that occurred on December 23, 2025, at 9:16 PM at 931/341 Michelle Laneway, Shawnstad NT 2645, under clear weather and dry road conditions. The policyhold...</td>
+            </tr>
+            <tr>
+                <td><strong>DOC-CLM-001000-003</strong></td>
+                <td>On December 23, 2025, at 9:16 PM, a head-on collision occurred at 105 Willie Formation, Lewisberg VIC 5973, involving a Mazda CX-5 driven by Timothy Koch and a Holden Commodore driven by Lisa Brandt. ...</td>
+            </tr>
+            <tr>
+                <td><strong>DOC-CLM-001000-641</strong></td>
+                <td>The claim CLM-001000 pertains to an incident captured in 11 photos taken on December 23, 2025, at 9:16 PM, with a GPS location of -5.661910, -51.856453. The images document various damages to a vehicl...</td>
+            </tr>
+            <tr>
+                <td><strong>DOC-CLM-001000-002</strong></td>
+                <td>Claim CLM-001000 involves an incident reported by claimant Frederick Tate, who was driving on 23 December 2025 at 09:16 PM at 328/10 Eric Crescent, Carlsonfurt NT. While making a right turn, his vehic...</td>
+            </tr>
+            <tr>
+                <td><strong>DOC-CLM-001000-997</strong></td>
+                <td>The SMS correspondence dated December 25, 2025, from the number 0418 316 680 inquired about the status of claim CLM-009788. There are no details provided regarding the incident, damage, or parties inv...</td>
+            </tr>
+            <tr>
+                <td><strong>DOC-CLM-001000-619</strong></td>
+                <td>On December 23, 2025, at approximately 9:16 PM, Marc Hart was involved in a motor vehicle incident at 4 King Boulevard, Port Mariaton, VIC. While making a right turn, his vehicle was struck on the pas...</td>
+            </tr>
+            <tr>
+                <td><strong>DOC-CLM-001000-697</strong></td>
+                <td>The call regarding claim CLM-001000 took place on April 1, 2026, between claims consultant Kurt Leonard and policyholder Bryan Zamora. Bryan clarified that the incident occurred at approximately 6 PM,...</td>
+            </tr>
+            <tr>
+                <td><strong>DOC-CLM-001000-801</strong></td>
+                <td>The email correspondence from Edward Novak, dated October 1, 2026, is a follow-up regarding claim CLM-001000, in which he provides additional context related to the incident. However, the email lacks ...</td>
+            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        function showTab(tabId) {
+            // Hide all tabs
+            document.querySelectorAll('.cc-tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Remove active class from all tab buttons
+            document.querySelectorAll('.cc-tab').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Show selected tab
+            document.getElementById('tab-' + tabId).classList.add('active');
+            
+            // Add active class to clicked button
+            event.target.classList.add('active');
+        }
+    </script>
+</body>
+</html>

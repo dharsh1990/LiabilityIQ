@@ -1,0 +1,53 @@
+# LiabilityIQ Configuration
+
+# Document processing settings
+document_processing:
+  supported_formats: [".pdf", ".docx", ".txt", ".jpg", ".png"]
+  max_file_size_mb: 50
+  text_extraction_timeout: 30
+
+# BED (Baseline Expectations Document) settings
+bed:
+  version: "1.0"
+  path: "data/bed/motor_claims_bed.yaml"
+  scoring:
+    existence_weight: 0.3
+    completeness_weight: 0.4
+    quality_weight: 0.3
+    readiness_thresholds:
+      high: 80
+      medium: 60
+      low: 0
+
+# Risk detection settings
+risk_detection:
+  high_risk_indicators:
+    late_fnol_days: 7
+    prior_claims_window_days: 365
+    statement_similarity_threshold: 0.85
+  gap_detection:
+    stale_document_days: 90
+    required_documents:
+      - "FNOL"
+      - "Claimant Statement"
+      - "Police Report"
+      # Note: Repair Quote not required at pre-adjudication stage
+
+# AI/LLM settings
+ai:
+  enabled: true  # Set to false to use pattern matching fallback
+  provider: "openai"  # "openai" or "local"
+  model: "gpt-4o-mini"  # Model to use
+  api_key_env: "OPENAI_API_KEY"  # Environment variable name for API key
+  use_ai_for_summarization: true
+  use_ai_for_entity_extraction: true
+  use_ai_for_risk_analysis: true
+  use_ai_for_recommendations: true
+
+# Output settings
+output:
+  dossier_format: "html"  # or "markdown", "pdf"
+  include_appendix: true
+  include_timeline: true
+  include_scoring_dashboard: true
+  show_ai_processing: true  # Show AI processing indicators in UI
