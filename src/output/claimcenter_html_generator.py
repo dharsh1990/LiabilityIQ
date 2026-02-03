@@ -39,6 +39,7 @@ class ClaimCenterHTMLGenerator:
 <body>
     {self._generate_header(dossier.claim_id)}
     {self._generate_glance_strip(dossier)}
+    {self._generate_executive_summary(dossier)}
     {self._generate_tabs()}
     {self._generate_content(dossier)}
     {self._get_javascript()}
@@ -136,6 +137,16 @@ class ClaimCenterHTMLGenerator:
             margin-bottom: 2px;
         }
         .glance-value { font-weight: 500; color: #333; }
+        
+        /* Executive summary — one line */
+        .executive-summary {
+            background: #f0f4f8;
+            padding: 10px 20px;
+            font-size: 13px;
+            color: #333;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .executive-summary-text { font-weight: 500; }
         
         /* Collapsible sections */
         .collapsible-header {
@@ -749,44 +760,52 @@ class ClaimCenterHTMLGenerator:
             </div>
         </div>"""
     
+    def _generate_executive_summary(self, dossier: ClaimDossier) -> str:
+        """One-line summary so the consultant gets the gist in 5 seconds."""
+        liability = "—"
+        conf = ""
+        if dossier.liability_assessment:
+            liability = dossier.liability_assessment.recommended_liability
+            conf = f" ({dossier.liability_assessment.confidence_level.lower()} confidence)"
+        critical = len([g for g in dossier.gaps if g.severity == "High"]) + len([c for c in dossier.conflicts if c.severity == "High"]) + len([r for r in dossier.risks if r.severity == "High"])
+        next_bit = ""
+        high_recs = [r for r in dossier.recommendations if r.priority == "High"]
+        if high_recs:
+            next_bit = f" Next: {high_recs[0].action[:60]}{'…' if len(high_recs[0].action) > 60 else ''}."
+        else:
+            next_bit = " Next: review liability and proceed."
+        summary_line = f"Preliminary liability: {liability}{conf}. {critical} critical issue(s).{next_bit}"
+        return f"""
+        <div class="executive-summary">
+            <span class="executive-summary-text">{summary_line}</span>
+        </div>"""
+    
     def _generate_tabs(self) -> str:
-        """Generate tab navigation."""
+        """Generate tab navigation — 5 tabs to reduce overwhelm."""
         tabs = [
             ("overview", "Overview"),
             ("liability", "Liability"),
             ("issues", "Issues"),
-            ("readiness", "Readiness"),
-            ("facts", "Facts"),
-            ("timeline", "Timeline"),
-            ("gaps", "Gaps"),
-            ("conflicts", "Conflicts"),
-            ("risks", "Risks"),
-            ("recommendations", "Recommendations"),
+            ("detail", "Detail"),
             ("documents", "Documents"),
         ]
         
         tab_html = '<div class="cc-tabs">'
         for tab_id, tab_label in tabs:
             active = "active" if tab_id == "overview" else ""
-            tab_html += f'<button class="cc-tab {active}" onclick="showTab(\'{tab_id}\')">{tab_label}</button>'
+            tab_html += f'<button class="cc-tab {active}" data-tab="{tab_id}" onclick="showTab(\'{tab_id}\')">{tab_label}</button>'
         tab_html += '</div>'
         
         return tab_html
     
     def _generate_content(self, dossier: ClaimDossier) -> str:
-        """Generate all tab content."""
+        """Generate all tab content — 5 tabs: Overview, Liability, Issues, Detail, Documents."""
         return f"""
     <div class="cc-content">
         {self._generate_overview_tab(dossier)}
         {self._generate_liability_tab(dossier)}
         {self._generate_issues_tab(dossier)}
-        {self._generate_readiness_tab(dossier)}
-        {self._generate_facts_tab(dossier)}
-        {self._generate_timeline_tab(dossier)}
-        {self._generate_gaps_tab(dossier)}
-        {self._generate_conflicts_tab(dossier)}
-        {self._generate_risks_tab(dossier)}
-        {self._generate_recommendations_tab(dossier)}
+        {self._generate_detail_tab(dossier)}
         {self._generate_documents_tab(dossier)}
     </div>"""
     
@@ -795,76 +814,36 @@ class ClaimCenterHTMLGenerator:
         readiness = dossier.readiness_index
         confidence_class = readiness.confidence_level.lower()
         
-        # Get high-priority recommendations
         high_priority_recs = [r for r in dossier.recommendations if r.priority == 'High']
-        medium_priority_recs = [r for r in dossier.recommendations if r.priority == 'Medium']
         
-        # Determine if claim can proceed
-        can_proceed = readiness.confidence_level in ['High', 'Medium'] and len([g for g in dossier.gaps if g.severity == 'High']) == 0
-        
-        # Build action items
-        action_items = ""
-        for rec in high_priority_recs[:5]:  # Top 5 high priority
-            action_items += f"""
-            <div class="action-item high">
-                <div class="action-icon">⚠</div>
-                <div class="action-content">
-                    <div class="action-title">{rec.action}</div>
-                    <div class="action-description">{rec.description[:150]}{'...' if len(rec.description) > 150 else ''}</div>
-                    {f'<div class="action-outreach"><strong>Suggested Outreach:</strong> <em>{rec.templated_outreach[:100]}{"..." if rec.templated_outreach and len(rec.templated_outreach) > 100 else ""}</em></div>' if rec.templated_outreach else ''}
-                </div>
-            </div>"""
-        
-        # Build quick facts
-        facts = dossier.consolidated_facts
-        quick_facts = f"""
-        <div class="quick-fact"><strong>Incident Date:</strong> {facts.incident_datetime.strftime('%d/%m/%Y %I:%M %p') if facts.incident_datetime else 'Not available'}</div>
-        <div class="quick-fact"><strong>Location:</strong> {facts.incident_location or 'Not available'}</div>
-        <div class="quick-fact"><strong>Police Event:</strong> {facts.police_event_number or 'Not provided'}</div>
-        <div class="quick-fact"><strong>Policy:</strong> {facts.policy_number or 'Not available'}</div>
-        """
-        
-        # Your next steps: max 5 bullets, short
+        # Your next steps: max 3 bullets to reduce overwhelm
         next_steps = []
         if high_priority_recs:
-            for rec in high_priority_recs[:5]:
+            for rec in high_priority_recs[:3]:
                 next_steps.append(f"<li>{rec.action}</li>")
         else:
             next_steps.append("<li>Review preliminary liability assessment</li>")
             if dossier.liability_assessment:
                 next_steps.append("<li>Confirm evidence supports assessment</li>")
             next_steps.append("<li>Proceed with claim decision or escalation</li>")
-        next_steps_html = "\n".join(next_steps[:5])
+        next_steps_html = "\n".join(next_steps[:3])
+        
+        critical_count = len([g for g in dossier.gaps if g.severity == 'High']) + len([c for c in dossier.conflicts if c.severity == 'High'])
+        issues_line = f'<span style="font-size: 12px; color: #666;">Readiness {readiness.overall_score:.0f}/100 · {critical_count} critical · {dossier.appendix.get("total_documents", 0)} docs</span>' if readiness else ""
+        issues_see = f'<p style="margin-top: 12px; font-size: 12px; color: #666;">See <strong>Issues</strong> tab for {len(high_priority_recs)} high-priority action(s).</p>' if high_priority_recs else ""
         
         return f"""
         <div id="tab-overview" class="cc-tab-content active">
-            <!-- Your next steps (lead with action) -->
             <div class="cc-panel" style="border-left: 4px solid #1e3a5f;">
                 <div class="cc-panel-header" style="font-size: 15px;">Your next steps</div>
-                <div class="cc-panel-body" style="padding: 16px 20px;">
-                    <ul style="margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.8; color: #333;">
+                <div class="cc-panel-body" style="padding: 14px 20px;">
+                    <ul style="margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.7; color: #333;">
                         {next_steps_html}
                     </ul>
+                    <div style="margin-top: 10px;">{issues_line}</div>
+                    {issues_see}
                 </div>
             </div>
-            
-            <!-- One-line summary + doc status -->
-            <div class="cc-panel">
-                <div class="cc-panel-header">Claim at a glance</div>
-                <div class="cc-panel-body" style="padding: 12px 16px;">
-                    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; font-size: 12px; margin-bottom: 12px;">
-                        {quick_facts}
-                    </div>
-                    <div style="display: flex; gap: 24px; font-size: 12px; color: #666; padding-top: 8px; border-top: 1px solid #eee;">
-                        <span><strong style="color: #333;">Readiness:</strong> {readiness.overall_score:.0f}/100 ({readiness.confidence_level})</span>
-                        <span><strong style="color: #333;">Critical issues:</strong> {len([g for g in dossier.gaps if g.severity == 'High']) + len([c for c in dossier.conflicts if c.severity == 'High'])}</span>
-                        <span><strong style="color: #333;">Documents:</strong> {dossier.appendix.get('total_documents', 0)}</span>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- Actions (only if any) -->
-            {f'<div class="cc-panel action-center" style="border-left: 4px solid #dc3545;"><div class="cc-panel-header" style="background: #f8d7da; color: #721c24;">High-priority actions</div><div class="cc-panel-body"><div class="action-items">{action_items}</div></div></div>' if action_items else ''}
         </div>"""
     
     def _generate_liability_tab(self, dossier: ClaimDossier) -> str:
@@ -1037,7 +1016,7 @@ class ClaimCenterHTMLGenerator:
             </div>
         </div>"""
     
-    def _generate_readiness_tab(self, dossier: ClaimDossier) -> str:
+    def _generate_readiness_tab(self, dossier: ClaimDossier, fragment: bool = False) -> str:
         """Generate readiness index tab with scoring dashboard."""
         rows = ""
         for score in dossier.scoring_dashboard:
@@ -1073,8 +1052,7 @@ class ClaimCenterHTMLGenerator:
                 <td style="font-size: 11px; color: #666;">{score.rationale}</td>
             </tr>"""
         
-        return f"""
-        <div id="tab-readiness" class="cc-tab-content">
+        inner = f"""
             <div class="cc-panel">
                 <div class="cc-panel-header">Scoring Dashboard</div>
                 <div class="cc-panel-body">
@@ -1094,15 +1072,15 @@ class ClaimCenterHTMLGenerator:
                         </tbody>
                     </table>
                 </div>
-            </div>
-        </div>"""
+            </div>"""
+        if fragment:
+            return inner
+        return f'<div id="tab-readiness" class="cc-tab-content">{inner}</div>'
     
-    def _generate_facts_tab(self, dossier: ClaimDossier) -> str:
+    def _generate_facts_tab(self, dossier: ClaimDossier, fragment: bool = False) -> str:
         """Generate consolidated facts tab."""
         facts = dossier.consolidated_facts
-        
-        return f"""
-        <div id="tab-facts" class="cc-tab-content">
+        inner = f"""
             <div class="cc-panel">
                 <div class="cc-panel-header">Incident Details</div>
                 <div class="cc-panel-body">
@@ -1146,10 +1124,12 @@ class ClaimCenterHTMLGenerator:
                 <div class="cc-panel-body">
                     {'<ul style="list-style: none; padding: 0;">' + ''.join([f'<li style="padding: 8px; border-bottom: 1px solid #eee;">{area}</li>' for area in facts.damage_areas]) + '</ul>' if facts.damage_areas else '<p style="color: #666;">No damage areas identified</p>'}
                 </div>
-            </div>
-        </div>"""
+            </div>"""
+        if fragment:
+            return inner
+        return f'<div id="tab-facts" class="cc-tab-content">{inner}</div>'
     
-    def _generate_timeline_tab(self, dossier: ClaimDossier) -> str:
+    def _generate_timeline_tab(self, dossier: ClaimDossier, fragment: bool = False) -> str:
         """Generate timeline tab."""
         timeline_items = ""
         for event in dossier.master_timeline:
@@ -1161,9 +1141,7 @@ class ClaimCenterHTMLGenerator:
                     <span style="color: #999; font-size: 11px;">Source: {event.source_document}</span>
                 </div>
             </div>"""
-        
-        return f"""
-        <div id="tab-timeline" class="cc-tab-content">
+        inner = f"""
             <div class="cc-panel">
                 <div class="cc-panel-header">Master Timeline</div>
                 <div class="cc-panel-body">
@@ -1171,25 +1149,25 @@ class ClaimCenterHTMLGenerator:
                         {timeline_items if timeline_items else '<p style="color: #666;">No timeline events available</p>'}
                     </div>
                 </div>
-            </div>
-        </div>"""
+            </div>"""
+        if fragment:
+            return inner
+        return f'<div id="tab-timeline" class="cc-tab-content">{inner}</div>'
     
-    def _generate_gaps_tab(self, dossier: ClaimDossier) -> str:
+    def _generate_gaps_tab(self, dossier: ClaimDossier, fragment: bool = False) -> str:
         """Generate gaps tab."""
         if not dossier.gaps:
-            return """
-        <div id="tab-gaps" class="cc-tab-content">
+            inner = """
             <div class="cc-panel">
                 <div class="cc-panel-header">Gaps Identified</div>
                 <div class="cc-panel-body">
                     <p style="color: #666;">No gaps identified.</p>
                 </div>
-            </div>
-        </div>"""
-        
-        gap_items = ""
-        for gap in dossier.gaps:
-            gap_items += f"""
+            </div>"""
+        else:
+            gap_items = ""
+            for gap in dossier.gaps:
+                gap_items += f"""
             <div class="recommendation-item {gap.severity.lower()}">
                 <div class="recommendation-header">
                     <div>
@@ -1204,33 +1182,31 @@ class ClaimCenterHTMLGenerator:
                     <strong>Evidence References:</strong> {', '.join(gap.evidence_references[:3])}
                 </div>
             </div>"""
-        
-        return f"""
-        <div id="tab-gaps" class="cc-tab-content">
+            inner = f"""
             <div class="cc-panel">
                 <div class="cc-panel-header">Gaps Identified ({len(dossier.gaps)})</div>
                 <div class="cc-panel-body">
                     {gap_items}
                 </div>
-            </div>
-        </div>"""
+            </div>"""
+        if fragment:
+            return inner
+        return f'<div id="tab-gaps" class="cc-tab-content">{inner}</div>'
     
-    def _generate_conflicts_tab(self, dossier: ClaimDossier) -> str:
+    def _generate_conflicts_tab(self, dossier: ClaimDossier, fragment: bool = False) -> str:
         """Generate conflicts tab."""
         if not dossier.conflicts:
-            return """
-        <div id="tab-conflicts" class="cc-tab-content">
+            inner = """
             <div class="cc-panel">
                 <div class="cc-panel-header">Conflicts Detected</div>
                 <div class="cc-panel-body">
                     <p style="color: #666;">No conflicts detected.</p>
                 </div>
-            </div>
-        </div>"""
-        
-        conflict_items = ""
-        for conflict in dossier.conflicts:
-            conflict_items += f"""
+            </div>"""
+        else:
+            conflict_items = ""
+            for conflict in dossier.conflicts:
+                conflict_items += f"""
             <div class="recommendation-item {conflict.severity.lower()}">
                 <div class="recommendation-header">
                     <div>
@@ -1245,33 +1221,31 @@ class ClaimCenterHTMLGenerator:
                     {'<br>'.join([f'&nbsp;&nbsp;• {doc_id}: {value}' for doc_id, value in list(conflict.conflicting_values.items())[:3]])}
                 </div>
             </div>"""
-        
-        return f"""
-        <div id="tab-conflicts" class="cc-tab-content">
+            inner = f"""
             <div class="cc-panel">
                 <div class="cc-panel-header">Conflicts Detected ({len(dossier.conflicts)})</div>
                 <div class="cc-panel-body">
                     {conflict_items}
                 </div>
-            </div>
-        </div>"""
+            </div>"""
+        if fragment:
+            return inner
+        return f'<div id="tab-conflicts" class="cc-tab-content">{inner}</div>'
     
-    def _generate_risks_tab(self, dossier: ClaimDossier) -> str:
+    def _generate_risks_tab(self, dossier: ClaimDossier, fragment: bool = False) -> str:
         """Generate risks tab."""
         if not dossier.risks:
-            return """
-        <div id="tab-risks" class="cc-tab-content">
+            inner = """
             <div class="cc-panel">
                 <div class="cc-panel-header">Risks Flagged</div>
                 <div class="cc-panel-body">
                     <p style="color: #666;">No risks flagged.</p>
                 </div>
-            </div>
-        </div>"""
-        
-        risk_items = ""
-        for risk in dossier.risks:
-            risk_items += f"""
+            </div>"""
+        else:
+            risk_items = ""
+            for risk in dossier.risks:
+                risk_items += f"""
             <div class="recommendation-item {risk.severity.lower()}">
                 <div class="recommendation-header">
                     <div>
@@ -1286,22 +1260,21 @@ class ClaimCenterHTMLGenerator:
                     <strong>Evidence References:</strong> {', '.join(risk.evidence_references[:3])}
                 </div>
             </div>"""
-        
-        return f"""
-        <div id="tab-risks" class="cc-tab-content">
+            inner = f"""
             <div class="cc-panel">
                 <div class="cc-panel-header">Risks Flagged ({len(dossier.risks)})</div>
                 <div class="cc-panel-body">
                     {risk_items}
                 </div>
-            </div>
-        </div>"""
+            </div>"""
+        if fragment:
+            return inner
+        return f'<div id="tab-risks" class="cc-tab-content">{inner}</div>'
     
-    def _generate_recommendations_tab(self, dossier: ClaimDossier) -> str:
+    def _generate_recommendations_tab(self, dossier: ClaimDossier, fragment: bool = False) -> str:
         """Generate consultant-focused recommendations tab with actionable steps."""
         if not dossier.recommendations:
-            return """
-        <div id="tab-recommendations" class="cc-tab-content">
+            inner = """
             <div class="cc-panel" style="border-left: 4px solid #28a745;">
                 <div class="cc-panel-header" style="background: #d4edda; color: #155724;">
                     <strong>✓ No Immediate Actions Required</strong>
@@ -1309,8 +1282,10 @@ class ClaimCenterHTMLGenerator:
                 <div class="cc-panel-body">
                     <p style="color: #666; text-align: center; padding: 20px;">Claim documentation is complete. You may proceed with preliminary liability assessment.</p>
                 </div>
-            </div>
-        </div>"""
+            </div>"""
+            if fragment:
+                return inner
+            return f'<div id="tab-recommendations" class="cc-tab-content">{inner}</div>'
         
         # Group by priority
         high_priority = [r for r in dossier.recommendations if r.priority == 'High']
@@ -1438,13 +1413,55 @@ class ClaimCenterHTMLGenerator:
                 </div>
             </div>"""
         
-        return f"""
-        <div id="tab-recommendations" class="cc-tab-content">
+        inner = f"""
             <div style="margin-bottom: 16px; padding: 12px; background: #e7f3ff; border-left: 4px solid #1e3a5f; border-radius: 4px;">
                 <strong style="color: #1e3a5f;">Consultant Guidance:</strong>
                 <span style="color: #666; font-size: 12px;">This section provides prioritized, actionable steps to move the claim forward. Focus on High Priority items first, then Medium Priority as time permits.</span>
             </div>
-            {rec_items}
+            {rec_items}"""
+        if fragment:
+            return inner
+        return f'<div id="tab-recommendations" class="cc-tab-content">{inner}</div>'
+    
+    def _generate_detail_tab(self, dossier: ClaimDossier) -> str:
+        """Single Detail tab with collapsible sections (Readiness, Facts, Timeline, Gaps, Conflicts, Risks, Recommendations) — reduces tab overwhelm."""
+        r = self._generate_readiness_tab(dossier, fragment=True)
+        f = self._generate_facts_tab(dossier, fragment=True)
+        t = self._generate_timeline_tab(dossier, fragment=True)
+        g = self._generate_gaps_tab(dossier, fragment=True)
+        c = self._generate_conflicts_tab(dossier, fragment=True)
+        rk = self._generate_risks_tab(dossier, fragment=True)
+        rec = self._generate_recommendations_tab(dossier, fragment=True)
+        return f"""
+        <div id="tab-detail" class="cc-tab-content">
+            <div class="cc-panel" style="margin-bottom: 12px;">
+                <div class="collapsible-header collapsed" onclick="toggleCollapse(this)" data-target="detail-readiness">Readiness</div>
+                <div id="detail-readiness" class="collapsible-body collapsed">{r}</div>
+            </div>
+            <div class="cc-panel" style="margin-bottom: 12px;">
+                <div class="collapsible-header collapsed" onclick="toggleCollapse(this)" data-target="detail-facts">Facts</div>
+                <div id="detail-facts" class="collapsible-body collapsed">{f}</div>
+            </div>
+            <div class="cc-panel" style="margin-bottom: 12px;">
+                <div class="collapsible-header collapsed" onclick="toggleCollapse(this)" data-target="detail-timeline">Timeline</div>
+                <div id="detail-timeline" class="collapsible-body collapsed">{t}</div>
+            </div>
+            <div class="cc-panel" style="margin-bottom: 12px;">
+                <div class="collapsible-header collapsed" onclick="toggleCollapse(this)" data-target="detail-gaps">Gaps</div>
+                <div id="detail-gaps" class="collapsible-body collapsed">{g}</div>
+            </div>
+            <div class="cc-panel" style="margin-bottom: 12px;">
+                <div class="collapsible-header collapsed" onclick="toggleCollapse(this)" data-target="detail-conflicts">Conflicts</div>
+                <div id="detail-conflicts" class="collapsible-body collapsed">{c}</div>
+            </div>
+            <div class="cc-panel" style="margin-bottom: 12px;">
+                <div class="collapsible-header collapsed" onclick="toggleCollapse(this)" data-target="detail-risks">Risks</div>
+                <div id="detail-risks" class="collapsible-body collapsed">{rk}</div>
+            </div>
+            <div class="cc-panel">
+                <div class="collapsible-header collapsed" onclick="toggleCollapse(this)" data-target="detail-recommendations">Recommendations</div>
+                <div id="detail-recommendations" class="collapsible-body collapsed">{rec}</div>
+            </div>
         </div>"""
     
     def _generate_documents_tab(self, dossier: ClaimDossier) -> str:
@@ -1484,8 +1501,10 @@ class ClaimCenterHTMLGenerator:
         function showTab(tabId) {
             document.querySelectorAll('.cc-tab-content').forEach(tab => tab.classList.remove('active'));
             document.querySelectorAll('.cc-tab').forEach(btn => btn.classList.remove('active'));
-            document.getElementById('tab-' + tabId).classList.add('active');
-            if (event && event.target) event.target.classList.add('active');
+            var content = document.getElementById('tab-' + tabId);
+            if (content) content.classList.add('active');
+            var btn = document.querySelector('.cc-tab[data-tab="' + tabId + '"]');
+            if (btn) btn.classList.add('active');
         }
         function toggleCollapse(headerEl) {
             var targetId = headerEl.getAttribute('data-target');
