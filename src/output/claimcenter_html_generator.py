@@ -38,6 +38,7 @@ class ClaimCenterHTMLGenerator:
 </head>
 <body>
     {self._generate_header(dossier.claim_id)}
+    {self._generate_glance_strip(dossier)}
     {self._generate_tabs()}
     {self._generate_content(dossier)}
     {self._get_javascript()}
@@ -106,6 +107,67 @@ class ClaimCenterHTMLGenerator:
             font-weight: 600;
             margin-right: 4px;
         }
+        
+        /* At-a-glance strip */
+        .glance-strip {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0;
+            background: white;
+            border-bottom: 1px solid #ddd;
+            padding: 10px 20px;
+            font-size: 13px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+        .glance-item {
+            flex: 1;
+            min-width: 140px;
+            padding: 8px 16px;
+            border-right: 1px solid #eee;
+        }
+        .glance-item:last-child { border-right: none; }
+        .glance-item.glance-status { min-width: 160px; font-weight: 600; }
+        .glance-item.glance-next { flex: 1.5; min-width: 200px; }
+        .glance-label {
+            display: block;
+            font-size: 11px;
+            text-transform: uppercase;
+            color: #666;
+            margin-bottom: 2px;
+        }
+        .glance-value { font-weight: 500; color: #333; }
+        
+        /* Collapsible sections */
+        .collapsible-header {
+            cursor: pointer;
+            padding: 10px 12px;
+            background: #f8f9fa;
+            border-radius: 4px;
+            margin-bottom: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            font-size: 13px;
+            color: #1e3a5f;
+            user-select: none;
+        }
+        .collapsible-header:hover { background: #e9ecef; }
+        .collapsible-header::after {
+            content: "▼";
+            font-size: 10px;
+            color: #666;
+            transition: transform 0.2s;
+        }
+        .collapsible-header.collapsed::after { transform: rotate(-90deg); }
+        .collapsible-body {
+            padding: 12px;
+            border: 1px solid #eee;
+            border-top: none;
+            border-radius: 0 0 4px 4px;
+            background: #fafafa;
+        }
+        .collapsible-body.collapsed { display: none; }
         
         /* Tabs */
         .cc-tabs {
@@ -648,13 +710,53 @@ class ClaimCenterHTMLGenerator:
             </div>
         </div>"""
     
+    def _generate_glance_strip(self, dossier: ClaimDossier) -> str:
+        """One-line at-a-glance strip: status, liability, critical count, next action."""
+        readiness = dossier.readiness_index
+        high_gaps = len([g for g in dossier.gaps if g.severity == 'High'])
+        high_conflicts = len([c for c in dossier.conflicts if c.severity == 'High'])
+        high_recs = [r for r in dossier.recommendations if r.priority == 'High']
+        can_proceed = readiness.confidence_level in ['High', 'Medium'] and high_gaps == 0
+        
+        status_text = "Ready to proceed" if can_proceed else "Action required"
+        status_bg = "#d4edda" if can_proceed else "#fff3cd"
+        status_color = "#155724" if can_proceed else "#856404"
+        
+        liability = "—"
+        if dossier.liability_assessment:
+            liability = dossier.liability_assessment.recommended_liability
+        
+        critical_count = high_gaps + high_conflicts + len([r for r in dossier.risks if r.severity == 'High'])
+        next_action = high_recs[0].action[:50] + "…" if high_recs and len(high_recs[0].action) > 50 else (high_recs[0].action if high_recs else "Review claim")
+        
+        return f"""
+        <div class="glance-strip">
+            <div class="glance-item glance-status" style="background:{status_bg};color:{status_color};">
+                <span class="glance-label">Status</span>
+                <span class="glance-value">{status_text}</span>
+            </div>
+            <div class="glance-item">
+                <span class="glance-label">Liability</span>
+                <span class="glance-value">{liability}</span>
+            </div>
+            <div class="glance-item">
+                <span class="glance-label">Critical issues</span>
+                <span class="glance-value">{critical_count}</span>
+            </div>
+            <div class="glance-item glance-next">
+                <span class="glance-label">Next</span>
+                <span class="glance-value">{next_action}</span>
+            </div>
+        </div>"""
+    
     def _generate_tabs(self) -> str:
         """Generate tab navigation."""
         tabs = [
             ("overview", "Overview"),
-            ("liability", "Preliminary Liability Assessment"),
-            ("readiness", "Readiness Index"),
-            ("facts", "Consolidated Facts"),
+            ("liability", "Liability"),
+            ("issues", "Issues"),
+            ("readiness", "Readiness"),
+            ("facts", "Facts"),
             ("timeline", "Timeline"),
             ("gaps", "Gaps"),
             ("conflicts", "Conflicts"),
@@ -677,6 +779,7 @@ class ClaimCenterHTMLGenerator:
     <div class="cc-content">
         {self._generate_overview_tab(dossier)}
         {self._generate_liability_tab(dossier)}
+        {self._generate_issues_tab(dossier)}
         {self._generate_readiness_tab(dossier)}
         {self._generate_facts_tab(dossier)}
         {self._generate_timeline_tab(dossier)}
@@ -721,93 +824,47 @@ class ClaimCenterHTMLGenerator:
         <div class="quick-fact"><strong>Policy:</strong> {facts.policy_number or 'Not available'}</div>
         """
         
+        # Your next steps: max 5 bullets, short
+        next_steps = []
+        if high_priority_recs:
+            for rec in high_priority_recs[:5]:
+                next_steps.append(f"<li>{rec.action}</li>")
+        else:
+            next_steps.append("<li>Review preliminary liability assessment</li>")
+            if dossier.liability_assessment:
+                next_steps.append("<li>Confirm evidence supports assessment</li>")
+            next_steps.append("<li>Proceed with claim decision or escalation</li>")
+        next_steps_html = "\n".join(next_steps[:5])
+        
         return f"""
         <div id="tab-overview" class="cc-tab-content active">
-            <!-- Action Center - Most Important Section -->
-            <div class="cc-panel action-center" style="border-left: 4px solid {'#28a745' if can_proceed else '#dc3545'};">
-                <div class="cc-panel-header" style="background: {'#d4edda' if can_proceed else '#f8d7da'}; color: {'#155724' if can_proceed else '#721c24'};">
-                    <div style="display: flex; align-items: center; justify-content: space-between;">
-                        <div>
-                            <strong style="font-size: 16px;">{'✓ Ready to Proceed' if can_proceed else '⚠ Action Required'}</strong>
-                            <div style="font-size: 12px; font-weight: normal; margin-top: 4px;">
-                                {'Claim documentation is sufficient for liability assessment' if can_proceed else 'Critical issues must be addressed before proceeding'}
-                            </div>
-                        </div>
-                        <div class="readiness-circle-small {confidence_class}" style="width: 60px; height: 60px; font-size: 20px;">
-                            {readiness.overall_score:.0f}
-                        </div>
-                    </div>
-                </div>
-                <div class="cc-panel-body">
-                    {f'<div class="action-items">{action_items}</div>' if action_items else '<p style="color: #666; padding: 20px; text-align: center;">No immediate actions required. Claim is ready for assessment.</p>'}
+            <!-- Your next steps (lead with action) -->
+            <div class="cc-panel" style="border-left: 4px solid #1e3a5f;">
+                <div class="cc-panel-header" style="font-size: 15px;">Your next steps</div>
+                <div class="cc-panel-body" style="padding: 16px 20px;">
+                    <ul style="margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.8; color: #333;">
+                        {next_steps_html}
+                    </ul>
                 </div>
             </div>
             
-            <!-- Quick Decision Matrix -->
+            <!-- One-line summary + doc status -->
             <div class="cc-panel">
-                <div class="cc-panel-header">Quick Decision Matrix</div>
-                <div class="cc-panel-body">
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
-                        <div style="border: 1px solid #28a745; border-radius: 4px; padding: 12px; background: #f0f9f4;">
-                            <div style="font-weight: 600; color: #155724; margin-bottom: 8px;">✓ Can Proceed With</div>
-                            <ul style="margin: 0; padding-left: 20px; color: #155724; font-size: 12px;">
-                                {'<li>Initial liability assessment</li>' if can_proceed else '<li style="color: #999;">Pending resolution of critical issues</li>'}
-                                {'<li>Document review and verification</li>' if len(dossier.conflicts) == 0 else '<li style="color: #999;">Pending conflict resolution</li>'}
-                                {'<li>Stakeholder communication</li>' if len(high_priority_recs) == 0 else '<li style="color: #999;">Pending required actions</li>'}
-                            </ul>
-                        </div>
-                        <div style="border: 1px solid #ffc107; border-radius: 4px; padding: 12px; background: #fffbf0;">
-                            <div style="font-weight: 600; color: #856404; margin-bottom: 8px;">⚠ Needs Attention</div>
-                            <ul style="margin: 0; padding-left: 20px; color: #856404; font-size: 12px;">
-                                {f'<li>{len([g for g in dossier.gaps if g.severity == "High"])} High-priority documentation gaps</li>' if len([g for g in dossier.gaps if g.severity == 'High']) > 0 else ''}
-                                {f'<li>{len([c for c in dossier.conflicts if c.severity == "High"])} Critical conflicts to resolve</li>' if len([c for c in dossier.conflicts if c.severity == 'High']) > 0 else ''}
-                                {f'<li>{len(high_priority_recs)} High-priority actions required</li>' if len(high_priority_recs) > 0 else '<li>No critical issues</li>'}
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- Quick Facts -->
-            <div class="cc-panel">
-                <div class="cc-panel-header">Claim Summary</div>
-                <div class="cc-panel-body">
-                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; font-size: 13px;">
+                <div class="cc-panel-header">Claim at a glance</div>
+                <div class="cc-panel-body" style="padding: 12px 16px;">
+                    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; font-size: 12px; margin-bottom: 12px;">
                         {quick_facts}
                     </div>
-                </div>
-            </div>
-            
-            <!-- Key Metrics -->
-            <div class="cc-panel">
-                <div class="cc-panel-header">Documentation Status</div>
-                <div class="cc-panel-body">
-                    <div class="facts-grid">
-                        <div class="fact-card">
-                            <div class="fact-label">Readiness Score</div>
-                            <div class="fact-value" style="font-size: 24px; font-weight: 600; color: {'#28a745' if readiness.confidence_level == 'High' else '#ffc107' if readiness.confidence_level == 'Medium' else '#dc3545'};">{readiness.overall_score:.0f}/100</div>
-                            <div style="font-size: 11px; color: #666; margin-top: 4px;">{readiness.confidence_level} Confidence</div>
-                        </div>
-                        <div class="fact-card">
-                            <div class="fact-label">Critical Issues</div>
-                            <div class="fact-value" style="color: #dc3545;">
-                                {len([g for g in dossier.gaps if g.severity == 'High']) + len([c for c in dossier.conflicts if c.severity == 'High']) + len([r for r in dossier.risks if r.severity == 'High'])}
-                            </div>
-                            <div style="font-size: 11px; color: #666; margin-top: 4px;">High-priority items</div>
-                        </div>
-                        <div class="fact-card">
-                            <div class="fact-label">Actions Required</div>
-                            <div class="fact-value">{len(high_priority_recs)}</div>
-                            <div style="font-size: 11px; color: #666; margin-top: 4px;">High priority</div>
-                        </div>
-                        <div class="fact-card">
-                            <div class="fact-label">Documents</div>
-                            <div class="fact-value">{dossier.appendix.get('total_documents', 0)}</div>
-                            <div style="font-size: 11px; color: #666; margin-top: 4px;">Total reviewed</div>
-                        </div>
+                    <div style="display: flex; gap: 24px; font-size: 12px; color: #666; padding-top: 8px; border-top: 1px solid #eee;">
+                        <span><strong style="color: #333;">Readiness:</strong> {readiness.overall_score:.0f}/100 ({readiness.confidence_level})</span>
+                        <span><strong style="color: #333;">Critical issues:</strong> {len([g for g in dossier.gaps if g.severity == 'High']) + len([c for c in dossier.conflicts if c.severity == 'High'])}</span>
+                        <span><strong style="color: #333;">Documents:</strong> {dossier.appendix.get('total_documents', 0)}</span>
                     </div>
                 </div>
             </div>
+            
+            <!-- Actions (only if any) -->
+            {f'<div class="cc-panel action-center" style="border-left: 4px solid #dc3545;"><div class="cc-panel-header" style="background: #f8d7da; color: #721c24;">High-priority actions</div><div class="cc-panel-body"><div class="action-items">{action_items}</div></div></div>' if action_items else ''}
         </div>"""
     
     def _generate_liability_tab(self, dossier: ClaimDossier) -> str:
@@ -836,25 +893,24 @@ class ClaimCenterHTMLGenerator:
         }
         liability_color = liability_colors.get(assessment.recommended_liability, "#1e3a5f")
         
-        # Build factors list
+        # First sentence of rationale for "in one sentence"
+        rationale_first = (assessment.assessment_rationale or "").split(". ")[0]
+        if rationale_first and not rationale_first.endswith("."):
+            rationale_first += "."
+        
+        # Build factors list (for collapsible)
         factors_html = ""
         for factor in assessment.key_factors:
             factor_color = "#28a745" if factor.supports_party == assessment.recommended_liability else "#dc3545" if factor.supports_party != "Unclear" else "#6c757d"
             factors_html += f"""
-            <div style="padding: 12px; margin-bottom: 8px; background: #f8f9fa; border-left: 4px solid {factor_color}; border-radius: 2px;">
-                <div style="display: flex; justify-content: space-between; align-items: start;">
-                    <div style="flex: 1;">
-                        <div style="font-weight: 600; color: #1e3a5f; margin-bottom: 4px;">{factor.factor_type}</div>
-                        <div style="font-size: 12px; color: #666;">{factor.description}</div>
-                        <div style="font-size: 11px; color: #999; margin-top: 4px;">Supports: {factor.supports_party}</div>
-                    </div>
-                    <div style="font-size: 11px; color: #666; margin-left: 12px;">Confidence: {factor.confidence:.0%}</div>
-                </div>
+            <div style="padding: 10px 12px; margin-bottom: 6px; background: #f8f9fa; border-left: 4px solid {factor_color}; border-radius: 2px; font-size: 12px;">
+                <div style="font-weight: 600; color: #1e3a5f;">{factor.factor_type}</div>
+                <div style="color: #666;">{factor.description}</div>
             </div>"""
         
         # Build supporting/contradicting evidence
-        supporting_html = "".join([f'<li style="padding: 4px 0; color: #28a745;">✓ {ev}</li>' for ev in assessment.supporting_evidence[:5]])
-        contradicting_html = "".join([f'<li style="padding: 4px 0; color: #dc3545;">⚠ {ev}</li>' for ev in assessment.contradicting_evidence[:5]])
+        supporting_html = "".join([f'<li style="padding: 4px 0; color: #28a745;">✓ {ev}</li>' for ev in assessment.supporting_evidence[:8]])
+        contradicting_html = "".join([f'<li style="padding: 4px 0; color: #dc3545;">⚠ {ev}</li>' for ev in assessment.contradicting_evidence[:8]])
         missing_html = "".join([f'<li style="padding: 4px 0; color: #ffc107;">? {info}</li>' for info in assessment.missing_information[:5]])
         
         # Liability percentage display
@@ -878,84 +934,105 @@ class ClaimCenterHTMLGenerator:
                     </div>
                 </div>"""
         
+        num_factors = len(assessment.key_factors)
         return f"""
         <div id="tab-liability" class="cc-tab-content">
-            <!-- Prominent Liability Recommendation -->
-            <div class="cc-panel" style="border-left: 6px solid {liability_color}; margin-bottom: 20px;">
+            <!-- Verdict first (big, scannable) -->
+            <div class="cc-panel" style="border-left: 6px solid {liability_color}; margin-bottom: 16px;">
                 <div class="cc-panel-header" style="background: {'#d4edda' if assessment.recommended_liability == 'Third Party at Fault' else '#f8d7da' if assessment.recommended_liability == 'Claimant at Fault' else '#fff3cd' if assessment.recommended_liability == 'Shared Liability' else '#e9ecef'}; color: {'#155724' if assessment.recommended_liability == 'Third Party at Fault' else '#721c24' if assessment.recommended_liability == 'Claimant at Fault' else '#856404' if assessment.recommended_liability == 'Shared Liability' else '#495057'};">
                     <div style="display: flex; align-items: center; justify-content: space-between;">
                         <div>
-                            <div style="font-size: 18px; font-weight: 700; margin-bottom: 4px;">Preliminary Liability Assessment</div>
-                            <div style="font-size: 14px; font-weight: normal; opacity: 0.9;">{assessment.recommended_liability}</div>
+                            <div style="font-size: 14px; font-weight: 600; margin-bottom: 2px; opacity: 0.9;">Preliminary liability</div>
+                            <div style="font-size: 22px; font-weight: 700;">{assessment.recommended_liability}</div>
                         </div>
                         <div style="text-align: right;">
-                            <div style="font-size: 12px; margin-bottom: 4px;">Confidence</div>
-                            <div class="readiness-circle-small {confidence_class}" style="width: 70px; height: 70px; font-size: 24px;">
-                                {assessment.confidence_score:.0f}
-                            </div>
+                            <div class="readiness-circle-small {confidence_class}" style="width: 56px; height: 56px; font-size: 20px;">{assessment.confidence_score:.0f}</div>
                             <div style="font-size: 11px; margin-top: 4px; text-transform: uppercase;">{assessment.confidence_level}</div>
                         </div>
                     </div>
                 </div>
-                <div class="cc-panel-body">
-                    <div style="padding: 12px; background: #fff3cd; border-radius: 4px; margin-bottom: 16px; border-left: 4px solid #ffc107;">
-                        <div style="font-weight: 600; color: #856404; margin-bottom: 8px;">⚠️ PRELIMINARY ASSESSMENT DISCLAIMER</div>
-                        <div style="font-size: 12px; color: #666; line-height: 1.6;">{assessment.disclaimer}</div>
-                    </div>
-                    
-                    <div style="margin-bottom: 16px;">
-                        <div style="font-weight: 600; color: #1e3a5f; margin-bottom: 8px;">Assessment Rationale</div>
-                        <div style="font-size: 13px; color: #333; line-height: 1.6; padding: 12px; background: white; border-radius: 4px; border: 1px solid #ddd;">
-                            {assessment.assessment_rationale}
-                        </div>
-                    </div>
-                    
+                <div class="cc-panel-body" style="padding: 12px 16px;">
+                    <div style="font-size: 13px; color: #333; line-height: 1.5; margin-bottom: 12px;">{rationale_first}</div>
                     {percentage_html}
+                    <div style="font-size: 11px; color: #856404; padding: 8px; background: #fffbf0; border-radius: 4px;">Preliminary only — not a final determination. Review evidence before deciding.</div>
                 </div>
             </div>
             
-            <!-- Key Factors -->
+            <!-- Collapsible: Key factors -->
+            <div class="cc-panel" style="margin-bottom: 12px;">
+                <div class="collapsible-header collapsed" onclick="toggleCollapse(this)" data-target="liability-factors">Key factors ({num_factors})</div>
+                <div id="liability-factors" class="collapsible-body collapsed">{factors_html if factors_html else '<p style="color: #666; font-size: 12px;">No specific factors identified.</p>'}</div>
+            </div>
+            
+            <!-- Collapsible: Evidence -->
+            <div class="cc-panel" style="margin-bottom: 12px;">
+                <div class="collapsible-header collapsed" onclick="toggleCollapse(this)" data-target="liability-evidence">Supporting & contradicting evidence</div>
+                <div id="liability-evidence" class="collapsible-body collapsed">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                        <div><div style="font-weight: 600; color: #155724; margin-bottom: 8px;">Supporting</div>{f'<ul style="list-style: none; padding: 0; margin: 0; font-size: 12px;">{supporting_html}</ul>' if supporting_html else '<p style="color: #666; font-size: 12px;">None identified.</p>'}</div>
+                        <div><div style="font-weight: 600; color: #721c24; margin-bottom: 8px;">Contradicting</div>{f'<ul style="list-style: none; padding: 0; margin: 0; font-size: 12px;">{contradicting_html}</ul>' if contradicting_html else '<p style="color: #666; font-size: 12px;">None identified.</p>'}</div>
+                    </div>
+                </div>
+            </div>
+            
+            {f'''<div class="cc-panel" style="margin-bottom: 12px; border-left: 4px solid #ffc107;">
+                <div class="collapsible-header collapsed" onclick="toggleCollapse(this)" data-target="liability-missing">Missing information ({len(assessment.missing_information)})</div>
+                <div id="liability-missing" class="collapsible-body collapsed"><ul style="list-style: none; padding: 0; margin: 0; font-size: 12px;">{missing_html}</ul></div>
+            </div>''' if missing_html else ''}
+            
+            <!-- Collapsible: Consultant guidance -->
+            <div class="cc-panel" style="border-left: 4px solid #1e3a5f;">
+                <div class="collapsible-header collapsed" onclick="toggleCollapse(this)" data-target="liability-guidance">Consultant guidance</div>
+                <div id="liability-guidance" class="collapsible-body collapsed"><div style="font-size: 12px; color: #333; line-height: 1.7; white-space: pre-line;">{assessment.consultant_guidance}</div></div>
+            </div>
+        </div>"""
+    
+    def _generate_issues_tab(self, dossier: ClaimDossier) -> str:
+        """Single tab for gaps, conflicts, risks, and high-priority actions — one place to see what needs attention."""
+        items = []
+        for g in dossier.gaps:
+            if g.severity == "High":
+                items.append(("Gap", "High", g.gap_type, g.required_item))
+        for c in dossier.conflicts:
+            if c.severity == "High":
+                items.append(("Conflict", "High", c.conflict_type, (c.description or "")[:120] + ("…" if len(c.description or "") > 120 else "")))
+        for r in dossier.risks:
+            if r.severity == "High":
+                items.append(("Risk", "High", r.risk_type, (r.description or "")[:120] + ("…" if len(r.description or "") > 120 else "")))
+        for rec in dossier.recommendations:
+            if rec.priority == "High":
+                items.append(("Action", "High", rec.action, ((rec.description or "")[:120] + ("…" if len(rec.description or "") > 120 else ""))))
+        
+        if not items:
+            return """
+        <div id="tab-issues" class="cc-tab-content">
             <div class="cc-panel">
-                <div class="cc-panel-header">Key Liability Factors</div>
+                <div class="cc-panel-header">Issues & actions</div>
                 <div class="cc-panel-body">
-                    {factors_html if factors_html else '<p style="color: #666;">No specific factors identified.</p>'}
+                    <p style="color: #28a745; font-weight: 500;">No critical issues. Claim is ready for assessment.</p>
                 </div>
             </div>
-            
-            <!-- Evidence Analysis -->
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px;">
-                <div class="cc-panel">
-                    <div class="cc-panel-header" style="background: #d4edda; color: #155724;">Supporting Evidence</div>
-                    <div class="cc-panel-body">
-                        {f'<ul style="list-style: none; padding: 0; margin: 0;">{supporting_html}</ul>' if supporting_html else '<p style="color: #666; font-size: 12px;">No specific supporting evidence identified.</p>'}
-                    </div>
-                </div>
-                <div class="cc-panel">
-                    <div class="cc-panel-header" style="background: #f8d7da; color: #721c24;">Contradicting Evidence</div>
-                    <div class="cc-panel-body">
-                        {f'<ul style="list-style: none; padding: 0; margin: 0;">{contradicting_html}</ul>' if contradicting_html else '<p style="color: #666; font-size: 12px;">No contradicting evidence identified.</p>'}
-                    </div>
-                </div>
-            </div>
-            
-            <!-- Missing Information -->
-            {f'''
-            <div class="cc-panel" style="border-left: 4px solid #ffc107;">
-                <div class="cc-panel-header" style="background: #fff3cd; color: #856404;">Missing Information</div>
-                <div class="cc-panel-body">
-                    <div style="font-size: 12px; color: #666; margin-bottom: 8px;">The following information would help strengthen this preliminary assessment:</div>
-                    <ul style="list-style: none; padding: 0; margin: 0;">
-                        {missing_html}
-                    </ul>
-                </div>
-            </div>
-            ''' if missing_html else ''}
-            
-            <!-- Consultant Guidance -->
-            <div class="cc-panel" style="border-left: 4px solid #1e3a5f; margin-top: 20px;">
-                <div class="cc-panel-header" style="background: #e7f3ff; color: #1e3a5f;">Consultant Guidance</div>
-                <div class="cc-panel-body">
-                    <div style="font-size: 13px; color: #333; line-height: 1.8; white-space: pre-line;">{assessment.consultant_guidance}</div>
+        </div>"""
+        
+        rows = ""
+        for kind, severity, title, detail in items[:20]:
+            color = "#dc3545" if severity == "High" else "#ffc107"
+            rows += f"""
+            <tr>
+                <td style="width: 80px;"><span style="font-size: 11px; font-weight: 600; color: {color};">{kind}</span></td>
+                <td style="font-weight: 500;">{title}</td>
+                <td style="font-size: 12px; color: #666;">{detail}</td>
+            </tr>"""
+        
+        return f"""
+        <div id="tab-issues" class="cc-tab-content">
+            <div class="cc-panel">
+                <div class="cc-panel-header">Issues & actions ({len(items)} items)</div>
+                <div class="cc-panel-body" style="padding: 0;">
+                    <table class="cc-table" style="margin: 0;">
+                        <thead><tr><th>Type</th><th>Issue / action</th><th>Detail</th></tr></thead>
+                        <tbody>{rows}</tbody>
+                    </table>
                 </div>
             </div>
         </div>"""
@@ -1401,24 +1478,21 @@ class ClaimCenterHTMLGenerator:
         </div>"""
     
     def _get_javascript(self) -> str:
-        """Get JavaScript for tab switching."""
+        """Get JavaScript for tab switching and collapsibles."""
         return """
     <script>
         function showTab(tabId) {
-            // Hide all tabs
-            document.querySelectorAll('.cc-tab-content').forEach(tab => {
-                tab.classList.remove('active');
-            });
-            
-            // Remove active class from all tab buttons
-            document.querySelectorAll('.cc-tab').forEach(btn => {
-                btn.classList.remove('active');
-            });
-            
-            // Show selected tab
+            document.querySelectorAll('.cc-tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.cc-tab').forEach(btn => btn.classList.remove('active'));
             document.getElementById('tab-' + tabId).classList.add('active');
-            
-            // Add active class to clicked button
-            event.target.classList.add('active');
+            if (event && event.target) event.target.classList.add('active');
+        }
+        function toggleCollapse(headerEl) {
+            var targetId = headerEl.getAttribute('data-target');
+            var body = document.getElementById(targetId);
+            if (!body) return;
+            var isCollapsed = body.classList.contains('collapsed');
+            body.classList.toggle('collapsed', !isCollapsed);
+            headerEl.classList.toggle('collapsed', isCollapsed);
         }
     </script>"""

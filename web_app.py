@@ -275,7 +275,6 @@ def index():
                                 <th>Incident Type</th>
                                 <th>Incident Date</th>
                                 <th>Documents</th>
-                                <th>Documentation</th>
                                 <th>Status</th>
                                 <th>Actions</th>
                             </tr>
@@ -289,19 +288,6 @@ def index():
                                 </td>
                                 <td>{{ claim.incident_date }}</td>
                                 <td>{{ claim.document_count }} documents</td>
-                                <td>
-                                    {% if claim.documentation_quality == 'excellent' %}
-                                    <span style="color: #28a745; font-weight: 500; font-size: 12px;">Excellent</span>
-                                    {% elif claim.documentation_quality == 'good' %}
-                                    <span style="color: #17a2b8; font-weight: 500; font-size: 12px;">Good</span>
-                                    {% elif claim.documentation_quality == 'fair' %}
-                                    <span style="color: #ffc107; font-weight: 500; font-size: 12px;">Fair</span>
-                                    {% elif claim.documentation_quality == 'poor' %}
-                                    <span style="color: #dc3545; font-weight: 500; font-size: 12px;">Poor</span>
-                                    {% else %}
-                                    <span style="color: #6c757d; font-size: 12px;">—</span>
-                                    {% endif %}
-                                </td>
                                 <td>
                                     {% if claim.has_dossier %}
                                     <span style="color: #28a745; font-weight: 600; font-size: 12px;">Processed</span>
