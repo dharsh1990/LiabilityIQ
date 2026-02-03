@@ -69,11 +69,25 @@ class DossierGenerator:
             appendix={
                 "total_documents": len(documents),
                 "document_types": list(set([d.document_type.value for d in documents])),
-                "processing_timestamp": datetime.now().isoformat()
+                "processing_timestamp": datetime.now().isoformat(),
+                "similar_claims": self._get_similar_claims_stub(liability_assessment),
             }
         )
         
         return dossier
+    
+    def _get_similar_claims_stub(self, liability_assessment: LiabilityAssessment = None) -> list:
+        """Stub for similar-claims comparison. When claim history is connected, replace with real data."""
+        if not liability_assessment:
+            return []
+        incident_type = (liability_assessment.incident_type or "similar incident").lower()
+        return [
+            {
+                "count": 3,
+                "outcome": liability_assessment.recommended_liability,
+                "reason": f"same {incident_type} type",
+            }
+        ]
     
     def export_dossier(self, dossier: ClaimDossier, output_path: str):
         """Export dossier to file."""

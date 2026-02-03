@@ -3,11 +3,12 @@ ClaimCenter-style HTML generator for claim dossiers.
 Creates an HTML interface that mimics Guidewire ClaimCenter's look and feel.
 """
 from datetime import datetime
-from typing import Dict, Any
+from typing import Dict, Any, List
 import os
 import json
+import html
 
-from src.models import ClaimDossier
+from src.models import ClaimDossier, Recommendation, Gap, Conflict, Risk
 
 
 class ClaimCenterHTMLGenerator:
@@ -42,6 +43,7 @@ class ClaimCenterHTMLGenerator:
     {self._generate_executive_summary(dossier)}
     {self._generate_tabs()}
     {self._generate_content(dossier)}
+    <div id="copy-toast" class="copy-toast">Copied!</div>
     {self._get_javascript()}
 </body>
 </html>"""
@@ -384,6 +386,18 @@ class ClaimCenterHTMLGenerator:
             background-color: #28a745;
             color: white;
         }
+        
+        /* One-click copy buttons */
+        .one-click-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+        .btn-copy {
+            padding: 6px 12px; font-size: 12px; border: 1px solid #1e3a5f; background: #fff; color: #1e3a5f;
+            border-radius: 4px; cursor: pointer; font-weight: 500;
+        }
+        .btn-copy:hover { background: #f0f4f8; }
+        .copy-toast { position: fixed; bottom: 20px; right: 20px; background: #1e3a5f; color: #fff; padding: 10px 16px; border-radius: 4px; font-size: 13px; z-index: 9999; display: none; }
+        .copy-toast.show { display: block; animation: fadeOut 2s ease 0.5s forwards; }
+        @keyframes fadeOut { to { opacity: 0; } }
+        .copy-target { position: absolute; left: -9999px; width: 1px; height: 1px; }
         
         /* Timeline */
         .cc-timeline {
@@ -781,13 +795,14 @@ class ClaimCenterHTMLGenerator:
         </div>"""
     
     def _generate_tabs(self) -> str:
-        """Generate tab navigation — 5 tabs to reduce overwhelm."""
+        """Generate tab navigation — Overview, Liability, Issues, Recommendations, Detail, Evidence."""
         tabs = [
             ("overview", "Overview"),
             ("liability", "Liability"),
             ("issues", "Issues"),
+            ("recommendations", "Recommendations"),
             ("detail", "Detail"),
-            ("documents", "Documents"),
+            ("evidence", "Evidence"),
         ]
         
         tab_html = '<div class="cc-tabs">'
@@ -799,14 +814,15 @@ class ClaimCenterHTMLGenerator:
         return tab_html
     
     def _generate_content(self, dossier: ClaimDossier) -> str:
-        """Generate all tab content — 5 tabs: Overview, Liability, Issues, Detail, Documents."""
+        """Generate all tab content — Overview, Liability, Issues, Recommendations, Detail, Evidence."""
         return f"""
     <div class="cc-content">
         {self._generate_overview_tab(dossier)}
         {self._generate_liability_tab(dossier)}
         {self._generate_issues_tab(dossier)}
+        {self._generate_recommendations_tab(dossier)}
         {self._generate_detail_tab(dossier)}
-        {self._generate_documents_tab(dossier)}
+        {self._generate_evidence_tab(dossier)}
     </div>"""
     
     def _generate_overview_tab(self, dossier: ClaimDossier) -> str:
@@ -829,7 +845,7 @@ class ClaimCenterHTMLGenerator:
         next_steps_html = "\n".join(next_steps[:3])
         
         critical_count = len([g for g in dossier.gaps if g.severity == 'High']) + len([c for c in dossier.conflicts if c.severity == 'High'])
-        issues_line = f'<span style="font-size: 12px; color: #666;">Readiness {readiness.overall_score:.0f}/100 · {critical_count} critical · {dossier.appendix.get("total_documents", 0)} docs</span>' if readiness else ""
+        issues_line = f'<span style="font-size: 12px; color: #666;">Readiness {readiness.overall_score:.0f}/100 · {critical_count} critical · {dossier.appendix.get("total_documents", 0)} evidence items</span>' if readiness else ""
         issues_see = f'<p style="margin-top: 12px; font-size: 12px; color: #666;">See <strong>Issues</strong> tab for {len(high_priority_recs)} high-priority action(s).</p>' if high_priority_recs else ""
         
         return f"""
@@ -845,6 +861,32 @@ class ClaimCenterHTMLGenerator:
                 </div>
             </div>
         </div>"""
+    
+    def _generate_similar_claims_html(self, dossier: ClaimDossier) -> str:
+        """Generate Similar claims panel for Liability tab (compare with similar claims)."""
+        similar = dossier.appendix.get("similar_claims") or []
+        if not similar:
+            return """
+            <div class="cc-panel" style="margin-bottom: 16px; border-left: 4px solid #e9ecef;">
+                <div class="cc-panel-header" style="background: #f8f9fa; color: #495057;">Similar claims</div>
+                <div class="cc-panel-body" style="padding: 12px 16px;">
+                    <p style="font-size: 13px; color: #666; margin: 0;">Similar claim comparison will appear here when claim history is connected.</p>
+                </div>
+            </div>"""
+        lines = []
+        for s in similar[:5]:
+            count = s.get("count", 0)
+            outcome = s.get("outcome", "—")
+            reason = s.get("reason", "similar incident type")
+            lines.append(f"<strong>{count}</strong> claims with {reason} were decided as <strong>{outcome}</strong>.")
+        body = " ".join(lines) if lines else "No similar claims data."
+        return f"""
+            <div class="cc-panel" style="margin-bottom: 16px; border-left: 4px solid #1e3a5f;">
+                <div class="cc-panel-header" style="background: #e7f3ff; color: #1e3a5f;">Similar claims</div>
+                <div class="cc-panel-body" style="padding: 12px 16px;">
+                    <p style="font-size: 13px; color: #333; margin: 0;">{body}</p>
+                </div>
+            </div>"""
     
     def _generate_liability_tab(self, dossier: ClaimDossier) -> str:
         """Generate liability assessment tab - prominently displayed for consultant."""
@@ -936,6 +978,9 @@ class ClaimCenterHTMLGenerator:
                     <div style="font-size: 11px; color: #856404; padding: 8px; background: #fffbf0; border-radius: 4px;">Preliminary only — not a final determination. Review evidence before deciding.</div>
                 </div>
             </div>
+            
+            <!-- Similar claims (compare with similar claims) -->
+            {self._generate_similar_claims_html(dossier)}
             
             <!-- Collapsible: Key factors -->
             <div class="cc-panel" style="margin-bottom: 12px;">
@@ -1271,6 +1316,43 @@ class ClaimCenterHTMLGenerator:
             return inner
         return f'<div id="tab-risks" class="cc-tab-content">{inner}</div>'
     
+    def _get_recommendation_because(self, rec: Recommendation, dossier: ClaimDossier) -> str:
+        """Build 'Because: [GAP-001] ...; [CONF-002] ...' from related gaps, conflicts, risks."""
+        lookup_gap: Dict[str, str] = {g.gap_id: f"{g.gap_type}: {g.required_item}" for g in dossier.gaps}
+        lookup_conflict: Dict[str, str] = {c.conflict_id: f"{c.conflict_type}: {(c.description or '')[:60]}" for c in dossier.conflicts}
+        lookup_risk: Dict[str, str] = {r.risk_id: f"{r.risk_type}: {(r.description or '')[:60]}" for r in dossier.risks}
+        parts: List[str] = []
+        for gid in rec.related_gaps:
+            if gid in lookup_gap:
+                parts.append(f"[{gid}] {lookup_gap[gid]}")
+        for cid in rec.related_conflicts:
+            if cid in lookup_conflict:
+                parts.append(f"[{cid}] {lookup_conflict[cid]}")
+        for rid in rec.related_risks:
+            if rid in lookup_risk:
+                parts.append(f"[{rid}] {lookup_risk[rid]}")
+        if not parts:
+            return ""
+        return "Because: " + "; ".join(parts)
+    
+    def _recommendation_copy_html(self, rec: Recommendation) -> str:
+        """Hidden textareas and one-click copy buttons for a recommendation."""
+        notes_text = f"{rec.action}\n\n{rec.description}"
+        outreach_escaped = html.escape(rec.templated_outreach or "") if rec.templated_outreach else ""
+        notes_escaped = html.escape(notes_text)
+        sid = rec.recommendation_id.replace(".", "-")
+        html_parts = [
+            f'<textarea id="copy-{sid}-notes" class="copy-target" readonly>{notes_escaped}</textarea>',
+        ]
+        if rec.templated_outreach:
+            html_parts.append(f'<textarea id="copy-{sid}-outreach" class="copy-target" readonly>{outreach_escaped}</textarea>')
+        html_parts.append('<div class="one-click-actions">')
+        html_parts.append(f'<button type="button" class="btn-copy" onclick="copyFromId(\'copy-{sid}-notes\'); showCopyToast();">Copy to notes</button>')
+        if rec.templated_outreach:
+            html_parts.append(f'<button type="button" class="btn-copy" onclick="copyFromId(\'copy-{sid}-outreach\'); showCopyToast();">Copy outreach</button>')
+        html_parts.append('</div>')
+        return "\n".join(html_parts)
+    
     def _generate_recommendations_tab(self, dossier: ClaimDossier, fragment: bool = False) -> str:
         """Generate consultant-focused recommendations tab with actionable steps."""
         if not dossier.recommendations:
@@ -1333,12 +1415,15 @@ class ClaimCenterHTMLGenerator:
             
             for rec in high_priority:
                 steps = generate_action_steps(rec)
+                because_line = self._get_recommendation_because(rec, dossier)
+                copy_html = self._recommendation_copy_html(rec)
                 rec_items += f"""
                 <div class="recommendation-item high" style="margin-bottom: 20px;">
                     <div class="recommendation-header">
                         <div style="flex: 1;">
                             <div class="recommendation-title">{rec.action}</div>
                             <div class="recommendation-description">{rec.description}</div>
+                            {f'<div style="font-size: 12px; color: #1e3a5f; margin-top: 8px;"><strong>Why this recommendation?</strong> {html.escape(because_line)}</div>' if because_line else ''}
                             <div style="font-size: 11px; color: #666; margin-top: 8px;">
                                 <strong>Why this matters:</strong> {rec.rationale}
                             </div>
@@ -1357,6 +1442,7 @@ class ClaimCenterHTMLGenerator:
                         <strong style="display: block; margin-bottom: 8px; color: #1e3a5f;">Suggested Outreach Template:</strong>
                         <div style="background: white; padding: 12px; border-radius: 4px; font-family: 'Courier New', monospace; font-size: 11px; white-space: pre-wrap; border: 1px solid #ddd;">{rec.templated_outreach}</div>
                     </div>''' if rec.templated_outreach else ''}
+                    {copy_html}
                 </div>"""
             
             rec_items += "</div></div>"
@@ -1373,12 +1459,15 @@ class ClaimCenterHTMLGenerator:
             
             for rec in medium_priority:
                 steps = generate_action_steps(rec)
+                because_line = self._get_recommendation_because(rec, dossier)
+                copy_html = self._recommendation_copy_html(rec)
                 rec_items += f"""
                 <div class="recommendation-item medium" style="margin-bottom: 16px;">
                     <div class="recommendation-header">
                         <div style="flex: 1;">
                             <div class="recommendation-title">{rec.action}</div>
                             <div class="recommendation-description">{rec.description}</div>
+                            {f'<div style="font-size: 12px; color: #1e3a5f; margin-top: 6px;"><strong>Why this recommendation?</strong> {html.escape(because_line)}</div>' if because_line else ''}
                         </div>
                         <span class="cc-badge medium">MEDIUM</span>
                     </div>
@@ -1387,6 +1476,7 @@ class ClaimCenterHTMLGenerator:
                             {''.join([f'<li style="padding: 4px 0; font-size: 11px; color: #666;">→ {step}</li>' for step in steps[:3]])}
                         </ul>
                     </div>
+                    {copy_html}
                 </div>"""
             
             rec_items += "</div></div>"
@@ -1424,14 +1514,13 @@ class ClaimCenterHTMLGenerator:
         return f'<div id="tab-recommendations" class="cc-tab-content">{inner}</div>'
     
     def _generate_detail_tab(self, dossier: ClaimDossier) -> str:
-        """Single Detail tab with collapsible sections (Readiness, Facts, Timeline, Gaps, Conflicts, Risks, Recommendations) — reduces tab overwhelm."""
+        """Detail tab with collapsible sections (Readiness, Facts, Timeline, Gaps, Conflicts, Risks). Recommendations has its own tab."""
         r = self._generate_readiness_tab(dossier, fragment=True)
         f = self._generate_facts_tab(dossier, fragment=True)
         t = self._generate_timeline_tab(dossier, fragment=True)
         g = self._generate_gaps_tab(dossier, fragment=True)
         c = self._generate_conflicts_tab(dossier, fragment=True)
         rk = self._generate_risks_tab(dossier, fragment=True)
-        rec = self._generate_recommendations_tab(dossier, fragment=True)
         return f"""
         <div id="tab-detail" class="cc-tab-content">
             <div class="cc-panel" style="margin-bottom: 12px;">
@@ -1454,18 +1543,14 @@ class ClaimCenterHTMLGenerator:
                 <div class="collapsible-header collapsed" onclick="toggleCollapse(this)" data-target="detail-conflicts">Conflicts</div>
                 <div id="detail-conflicts" class="collapsible-body collapsed">{c}</div>
             </div>
-            <div class="cc-panel" style="margin-bottom: 12px;">
+            <div class="cc-panel">
                 <div class="collapsible-header collapsed" onclick="toggleCollapse(this)" data-target="detail-risks">Risks</div>
                 <div id="detail-risks" class="collapsible-body collapsed">{rk}</div>
             </div>
-            <div class="cc-panel">
-                <div class="collapsible-header collapsed" onclick="toggleCollapse(this)" data-target="detail-recommendations">Recommendations</div>
-                <div id="detail-recommendations" class="collapsible-body collapsed">{rec}</div>
-            </div>
         </div>"""
     
-    def _generate_documents_tab(self, dossier: ClaimDossier) -> str:
-        """Generate documents tab."""
+    def _generate_evidence_tab(self, dossier: ClaimDossier) -> str:
+        """Generate Evidence tab (documents reworded as Evidence)."""
         doc_rows = ""
         for doc_id, summary in dossier.document_summaries.items():
             doc_rows += f"""
@@ -1475,19 +1560,19 @@ class ClaimCenterHTMLGenerator:
             </tr>"""
         
         return f"""
-        <div id="tab-documents" class="cc-tab-content">
+        <div id="tab-evidence" class="cc-tab-content">
             <div class="cc-panel">
-                <div class="cc-panel-header">Document Summaries</div>
+                <div class="cc-panel-header">Evidence</div>
                 <div class="cc-panel-body">
                     <table class="cc-table">
                         <thead>
                             <tr>
-                                <th>Document ID</th>
+                                <th>Evidence ID</th>
                                 <th>Summary</th>
                             </tr>
                         </thead>
                         <tbody>
-                            {doc_rows if doc_rows else '<tr><td colspan="2" style="text-align: center; color: #666;">No documents available</td></tr>'}
+                            {doc_rows if doc_rows else '<tr><td colspan="2" style="text-align: center; color: #666;">No evidence available</td></tr>'}
                         </tbody>
                     </table>
                 </div>
@@ -1513,5 +1598,20 @@ class ClaimCenterHTMLGenerator:
             var isCollapsed = body.classList.contains('collapsed');
             body.classList.toggle('collapsed', !isCollapsed);
             headerEl.classList.toggle('collapsed', isCollapsed);
+        }
+        function copyFromId(id) {
+            var el = document.getElementById(id);
+            if (!el) return;
+            el.select();
+            el.setSelectionRange(0, 99999);
+            try { document.execCommand('copy'); } catch (e) { navigator.clipboard && navigator.clipboard.writeText(el.value); }
+        }
+        function showCopyToast() {
+            var t = document.getElementById('copy-toast');
+            if (!t) return;
+            t.classList.remove('show');
+            t.offsetHeight;
+            t.classList.add('show');
+            setTimeout(function() { t.classList.remove('show'); }, 2500);
         }
     </script>"""
